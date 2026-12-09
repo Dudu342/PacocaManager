@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Despesas | Paçoca Manager</title>
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        body {
+            background: #101010;
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main {
+            flex: 1;
+            padding: 35px;
+            min-width: 0;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+            gap: 15px;
+        }
+
+        .topbar h1 {
+            font-size: 27px;
+        }
+
+        .topbar p {
+            color: #888;
+            font-size: 14px;
+            margin-top: 7px;
+        }
+
+        .date-label {
+            color: #aaa;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .gold {
+            color: #F5C84C;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            min-width: 0;
+            background: #191919;
+            border: 1px solid #292929;
+            border-radius: 12px;
+            padding: 23px;
+        }
+
+        .card-label {
+            color: #999;
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+
+        .card-value {
+            font-size: 25px;
+            font-weight: bold;
+            color: #F5C84C;
+            overflow-wrap: anywhere;
+        }
+
+        .card-value.investimento {
+            color: #72CFA0;
+        }
+
+        .card-description {
+            color: #777;
+            font-size: 13px;
+            margin-top: 9px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 350px minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            min-width: 0;
+            background: #191919;
+            border: 1px solid #292929;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .panel h2 {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .panel-subtitle {
+            color: #888;
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #bbb;
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            min-width: 0;
+            background: #111;
+            border: 1px solid #333;
+            border-radius: 7px;
+            padding: 12px;
+            color: white;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #F5C84C;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 85px;
+        }
+
+        select option {
+            background: #191919;
+        }
+
+        .money-input {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: .3px;
+        }
+
+        .hint {
+            color: #777;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .btn {
+            width: 100%;
+            border: none;
+            padding: 13px;
+            border-radius: 7px;
+            background: #F5C84C;
+            color: #171717;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+            transition: .2s;
+        }
+
+        .btn:hover {
+            background: #efc45d;
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .filters input {
+            flex: 1;
+        }
+
+        .filters select {
+            width: 190px;
+        }
+
+        .table-container {
+            width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 600px;
+        }
+
+        th {
+            text-align: left;
+            color: #888;
+            font-size: 12px;
+            font-weight: bold;
+            padding: 13px 10px;
+            border-bottom: 1px solid #333;
+        }
+
+        td {
+            padding: 15px 10px;
+            font-size: 13px;
+            border-bottom: 1px solid #292929;
+            color: #ddd;
+        }
+
+        tr:hover td {
+            background: #202020;
+        }
+
+        .valor {
+            color: #F5C84C;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .categoria {
+            display: inline-block;
+            background: #302919;
+            color: #F5C84C;
+            padding: 6px 9px;
+            border-radius: 5px;
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .categoria.estoque {
+            background: #173322;
+            color: #77d99a;
+        }
+
+        .btn-acao { border:1px solid #444; background:#202020; color:#eee; border-radius:6px; padding:7px 9px; margin:2px; cursor:pointer; }
+        .btn-acao.perigo { border-color:#713838; color:#ff9b9b; }
+        .acoes-registro { white-space:nowrap; }
+        .empty {
+            text-align: center;
+            color: #777;
+            padding: 35px 10px;
+        }
+
+        .message {
+            display: none;
+            padding: 12px;
+            border-radius: 7px;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+
+        .message.success {
+            display: block;
+            background: #173322;
+            color: #77d99a;
+        }
+
+        .message.error {
+            display: block;
+            background: #3a1d1d;
+            color: #ff8585;
+        }
+
+        .info-estoque {
+            background: #17271e;
+            border: 1px solid #28543a;
+            border-radius: 7px;
+            padding: 11px;
+            color: #91d5a9;
+            font-size: 12px;
+            line-height: 1.5;
+            margin-bottom: 17px;
+        }
+
+        @media (max-width: 1250px) {
+            .cards {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 1100px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .main {
+                padding: 22px;
+            }
+        }
+
+        @media (max-width: 750px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .main {
+                width: 100%;
+                min-width: 0;
+                padding: 18px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 24px;
+            }
+
+            .topbar h1 {
+                font-size: 24px;
+            }
+
+            .topbar p {
+                font-size: 14px;
+                line-height: 1.5;
+            }
+
+            .date-label {
+                font-size: 13px;
+                white-space: normal;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .card-label {
+                margin-bottom: 10px;
+            }
+
+            .card-value {
+                font-size: 23px;
+            }
+
+            .content-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+
+            .panel h2 {
+                font-size: 17px;
+            }
+
+            .panel-subtitle {
+                line-height: 1.5;
+                margin-bottom: 20px;
+            }
+
+            .form-group {
+                margin-bottom: 16px;
+            }
+
+            input, select, textarea {
+                font-size: 16px;
+                padding: 13px;
+            }
+
+            .btn {
+                padding: 14px;
+                font-size: 15px;
+            }
+
+            .history-header {
+                align-items: flex-start;
+                margin-bottom: 16px;
+            }
+
+            .filters {
+                flex-direction: column;
+                gap: 10px;
+                margin-bottom: 16px;
+            }
+
+            .filters input,
+            .filters select {
+                width: 100%;
+            }
+
+            .table-container {
+                overflow: visible;
+            }
+
+            table {
+                min-width: 0;
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0 12px;
+            }
+
+            table thead {
+                display: none;
+            }
+
+            table tbody {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            table tbody tr {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                background: #151515;
+                border: 1px solid #333;
+                border-radius: 10px;
+                padding: 8px 14px;
+            }
+
+            table tbody tr td {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 12px;
+                width: 100%;
+                padding: 11px 0;
+                border-bottom: 1px solid #292929;
+                font-size: 14px;
+                text-align: right;
+                overflow-wrap: anywhere;
+            }
+
+            table tbody tr td:last-child {
+                border-bottom: none;
+            }
+
+            table tbody tr td::before {
+                content: attr(data-label);
+                flex: 0 0 82px;
+                color: #999;
+                font-size: 12px;
+                font-weight: bold;
+                text-align: left;
+            }
+
+            table tbody tr td.empty {
+                display: block;
+                padding: 18px 5px;
+                border: none;
+                text-align: center;
+            }
+
+            table tbody tr td.empty::before {
+                display: none;
+            }
+
+            .categoria {
+                white-space: normal;
+                text-align: right;
+            }
+
+            .valor {
+                white-space: nowrap;
+            }
+        }
+
+        @media (max-width: 430px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+        @media (min-width: 1100px) {
+            .topbar h1 { font-size: 32px !important; }
+            .topbar p { font-size: 15px !important; }
+            .card-label { font-size: 15px !important; }
+            .card-value { font-size: 29px !important; }
+            .card-description { font-size: 15px !important; }
+            .panel h2 { font-size: 20px !important; }
+            .panel-subtitle { font-size: 15px !important; }
+            .form-group label, label { font-size: 15px !important; }
+            input, select, textarea { font-size: 15px !important; }
+            th { font-size: 14px !important; }
+            td { font-size: 15px !important; }
+        }
+    
+        /* Identidade visual: mascotes de estado */
+        .mascot-empty-art {
+            display: block;
+            width: 110px;
+            height: 98px;
+            max-width: 35%;
+            object-fit: contain;
+            margin: 0 auto 8px;
+        }
+        .mascot-empty-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: normal;
+            line-height: 1.45;
+        }
+        .mascot-empty-copy strong {
+            color: #f0c45a;
+            font-size: 14px;
+        }
+        .mascot-empty-copy span {
+            color: #aaa;
+            font-size: 13px;
+        }
+        .mascot-message-art {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 7px;
+        }
+        .mascot-report-art {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @media (max-width: 750px) {
+            .mascot-empty-art { width: 90px; height: 82px; }
+            .mascot-empty-copy strong { font-size: 13px; }
+            .mascot-empty-copy span { font-size: 12px; }
+            .mascot-message-art { width: 30px; height: 30px; }
+        }
+        @media (max-width: 360px) {
+            .mascot-empty-art { width: 78px; height: 72px; }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside th:replace="~{fragments/sidebar :: sidebar('despesas')}"></aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Controle de <span class="gold">Despesas</span></h1>
+                <p>Controle os gastos e acompanhe para onde seu dinheiro está indo.</p>
+            </div>
+
+            <div class="date-label" id="dataAtual"></div>
+        </header>
+
+        <section class="cards">
+
+            <div class="card">
+                <div class="card-label">Despesas operacionais</div>
+                <div class="card-value" id="totalDespesas">R$ 0,00</div>
+                <div class="card-description">Gastos que reduzem o lucro líquido</div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">Investimento em estoque</div>
+                <div class="card-value investimento" id="totalEstoque">R$ 0,00</div>
+                <div class="card-description">Dinheiro aplicado em mercadorias</div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">Lançamentos registrados</div>
+                <div class="card-value" id="quantidadeDespesas">0</div>
+                <div class="card-description">Quantidade de registros realizados</div>
+            </div>
+
+            <div class="card">
+                <div class="card-label">Maior despesa operacional</div>
+                <div class="card-value" id="maiorDespesa">R$ 0,00</div>
+                <div class="card-description">Maior gasto operacional registrado</div>
+            </div>
+
+        </section>
+
+        <section class="content-grid">
+
+            <div class="panel">
+
+                <h2>➕ Novo lançamento</h2>
+                <p class="panel-subtitle">Registre uma despesa ou investimento em estoque.</p>
+
+                <div id="mensagem" class="message"></div>
+
+                <form id="formDespesa">
+
+                    <div class="form-group">
+                        <label for="descricao">Descrição *</label>
+                        <input
+                                type="text"
+                                id="descricao"
+                                maxlength="150"
+                                placeholder="Ex: Compra de 25 caixas de paçoca"
+                                required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="categoria">Categoria *</label>
+
+                        <select id="categoria" required>
+                            <option value="">Selecione uma categoria</option>
+                            <option value="Compra de estoque">Compra de estoque</option>
+                            <option value="Embalagens">Embalagens</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Equipamentos">Equipamentos</option>
+                            <option value="Manutenção">Manutenção</option>
+                            <option value="Taxas">Taxas</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+
+                    <div class="info-estoque" id="infoEstoque" style="display: none;">
+                        Esta categoria registra dinheiro investido em mercadorias.
+                        O valor não será descontado do lucro líquido.
+                    </div>
+
+                    <div class="form-group">
+                        <label for="valor">Valor (R$) *</label>
+                        <input
+                                type="text"
+                                id="valor"
+                                class="money-input"
+                                data-moeda="2"
+                                inputmode="numeric"
+                                autocomplete="off"
+                                value="0,00"
+                                required
+                        >
+                        <p class="hint">
+                            Digite somente os números. A vírgula é automática.
+                        </p>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="observacoes">Observações</label>
+                        <textarea
+                                id="observacoes"
+                                placeholder="Informações adicionais (opcional)"
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="btn" id="btnSalvar">
+                        Registrar lançamento
+                    </button>
+
+                </form>
+
+            </div>
+
+            <div class="panel">
+
+                <div class="history-header">
+                    <div>
+                        <h2>📋 Histórico de lançamentos</h2>
+                        <p class="panel-subtitle" style="margin-bottom: 0;">
+                            Acompanhe despesas e investimentos registrados.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="filters">
+
+                    <input
+                            type="text"
+                            id="pesquisa"
+                            placeholder="Pesquisar descrição..."
+                    >
+
+                    <select id="filtroCategoria">
+                        <option value="">Todas as categorias</option>
+                        <option value="Compra de estoque">Compra de estoque</option>
+                        <option value="Embalagens">Embalagens</option>
+                        <option value="Transporte">Transporte</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Equipamentos">Equipamentos</option>
+                        <option value="Manutenção">Manutenção</option>
+                        <option value="Taxas">Taxas</option>
+                        <option value="Outros">Outros</option>
+                    </select>
+
+                </div>
+
+                <div class="table-container">
+
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>DESCRIÇÃO</th>
+                            <th>CATEGORIA</th>
+                            <th>DATA</th>
+                            <th>VALOR</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="tabelaDespesas">
+                        <tr>
+                            <td colspan="5" class="empty">
+                                Carregando lançamentos...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<script th:src="@{/js/mascara-moeda.js}"></script>
+
+<script>
+
+    const API = "/api/despesas";
+    const CATEGORIA_ESTOQUE = "Compra de estoque";
+
+    let despesas = [];
+
+    const form = document.getElementById("formDespesa");
+    const tabela = document.getElementById("tabelaDespesas");
+    const mensagem = document.getElementById("mensagem");
+    const btnSalvar = document.getElementById("btnSalvar");
+
+    document.getElementById("dataAtual").textContent =
+        new Date().toLocaleDateString("pt-BR", {
+            weekday: "long",
+            day: "2-digit",
+            month: "long",
+            year: "numeric"
+        });
+
+    function moeda(valor) {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    }
+
+    function escaparHTML(valor) {
+        return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[caractere]);
+    }
+
+    function formatarData(data) {
+
+        if (!data) {
+            return "—";
+        }
+
+        const dataObj = new Date(data);
+
+        if (isNaN(dataObj.getTime())) {
+            return "—";
+        }
+
+        return dataObj.toLocaleString("pt-BR", {
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
+
+    function mostrarMensagem(texto, tipo) {
+        mensagem.textContent = "";
+        mensagem.className = "message " + tipo;
+
+        if (tipo === "success") {
+            const imagem = document.createElement("img");
+            imagem.src = "/images/mascote-comemorando.png";
+            imagem.alt = "Paçoquinha comemorando";
+            imagem.className = "mascot-message-art";
+            mensagem.appendChild(imagem);
+        }
+
+        mensagem.appendChild(document.createTextNode(texto));
+
+        setTimeout(() => {
+            mensagem.className = "message";
+            mensagem.textContent = "";
+        }, 4000);
+    }
+
+    function ehCompraEstoque(despesa) {
+        return String(despesa.categoria || "")
+            .trim()
+            .toLowerCase() === CATEGORIA_ESTOQUE.toLowerCase();
+    }
+
+    async function carregarDespesas() {
+
+        try {
+
+            const resposta = await fetch(API);
+
+            if (!resposta.ok) {
+                throw new Error("Não foi possível carregar as despesas.");
+            }
+
+            despesas = await resposta.json();
+
+            despesas.sort((a, b) =>
+                new Date(b.dataDespesa || 0) - new Date(a.dataDespesa || 0)
+            );
+
+            atualizarDashboard();
+            renderizarTabela();
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            tabela.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty">
+                        <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-triste.png" alt="Paçoquinha triste">
+                <strong>Não foi possível carregar as despesas</strong>
+                <span>Confira a conexão e tente novamente.</span>
+            </div>
+                    </td>
+                </tr>
+            `;
+
+            mostrarMensagem(erro.message, "error");
+        }
+    }
+
+    function atualizarDashboard() {
+
+        const despesasOperacionais = despesas.filter(
+            despesa => !ehCompraEstoque(despesa)
+        );
+
+        const investimentosEstoque = despesas.filter(
+            despesa => ehCompraEstoque(despesa)
+        );
+
+        const total = despesasOperacionais.reduce(
+            (soma, despesa) => soma + Number(despesa.valor || 0),
+            0
+        );
+
+        const totalEstoque = investimentosEstoque.reduce(
+            (soma, despesa) => soma + Number(despesa.valor || 0),
+            0
+        );
+
+        const maior = despesasOperacionais.reduce(
+            (maiorValor, despesa) =>
+                Math.max(maiorValor, Number(despesa.valor || 0)),
+            0
+        );
+
+        document.getElementById("totalDespesas").textContent =
+            moeda(total);
+
+        document.getElementById("totalEstoque").textContent =
+            moeda(totalEstoque);
+
+        document.getElementById("quantidadeDespesas").textContent =
+            despesas.length;
+
+        document.getElementById("maiorDespesa").textContent =
+            moeda(maior);
+    }
+
+    function renderizarTabela() {
+
+        const pesquisa = document
+            .getElementById("pesquisa")
+            .value
+            .toLowerCase()
+            .trim();
+
+        const categoria = document
+            .getElementById("filtroCategoria")
+            .value;
+
+        const filtradas = despesas.filter(despesa => {
+
+            const correspondeDescricao =
+                (despesa.descricao || "")
+                    .toLowerCase()
+                    .includes(pesquisa);
+
+            const correspondeCategoria =
+                !categoria || despesa.categoria === categoria;
+
+            return correspondeDescricao && correspondeCategoria;
+        });
+
+        if (filtradas.length === 0) {
+
+            tabela.innerHTML = `
+                <tr>
+                    <td colspan="5" class="empty">
+                        <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+                <strong>Nenhum lançamento encontrado</strong>
+                <span>Registre uma despesa ou ajuste os filtros.</span>
+            </div>
+                    </td>
+                </tr>
+            `;
+
+            return;
+        }
+
+        tabela.innerHTML = filtradas.map(despesa => {
+
+            const estoque = ehCompraEstoque(despesa);
+
+            return `
+                <tr>
+                    <td data-label="Descrição">
+                        ${escaparHTML(despesa.descricao)}
+                    </td>
+
+                    <td data-label="Categoria">
+                        <span class="categoria ${estoque ? "estoque" : ""}">
+                            ${escaparHTML(despesa.categoria)}
+                        </span>
+                    </td>
+
+                    <td data-label="Data">
+                        ${formatarData(despesa.dataDespesa)}
+                    </td>
+
+                    <td data-label="Valor" class="valor">
+                        ${moeda(despesa.valor)}
+                    </td>
+                    <td data-label="Ações" class="acoes-registro">
+                        <button type="button" class="btn-acao" onclick="editarDespesa('${despesa.id}')">Editar</button>
+                        <button type="button" class="btn-acao perigo" onclick="excluirDespesa('${despesa.id}')">Excluir</button>
+                    </td>
+                </tr>
+            `;
+
+        }).join("");
+    }
+
+    async function editarDespesa(id) {
+        const item = despesas.find(d => d.id === id);
+        if (!item) return;
+        const descricao = prompt("Descrição:", item.descricao || "");
+        if (descricao === null) return;
+        const categoria = prompt("Categoria:", item.categoria || "Outros");
+        if (categoria === null) return;
+        const valorTexto = prompt("Valor (ex.: 12,50):", Number(item.valor || 0).toFixed(2).replace(".", ","));
+        if (valorTexto === null) return;
+        const valor = Number(valorTexto.trim().includes(",") ? valorTexto.trim().replace(/\./g, "").replace(",", ".") : valorTexto.trim());
+        if (!descricao.trim() || !categoria.trim() || !Number.isFinite(valor) || valor <= 0) {
+            mostrarMensagem("Dados inválidos para edição.", "error"); return;
+        }
+        try {
+            const r = await fetch(API + "/" + id, {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({descricao:descricao.trim(), categoria:categoria.trim(), valor, observacoes:item.observacoes || ""})});
+            if (!r.ok) throw new Error(await r.text());
+            mostrarMensagem("Lançamento atualizado.", "success"); await carregarDespesas();
+        } catch(e) { mostrarMensagem("Não foi possível editar: " + e.message, "error"); }
+    }
+
+    async function excluirDespesa(id) {
+        if (!confirm("Tem certeza de que deseja excluir este lançamento?")) return;
+        try {
+            const r = await fetch(API + "/" + id, {method:"DELETE"});
+            if (!r.ok) throw new Error(await r.text());
+            mostrarMensagem("Lançamento excluído.", "success"); await carregarDespesas();
+        } catch(e) { mostrarMensagem("Não foi possível excluir: " + e.message, "error"); }
+    }
+
+    document.getElementById("categoria").addEventListener("change", function() {
+
+        const infoEstoque = document.getElementById("infoEstoque");
+
+        infoEstoque.style.display =
+            this.value === CATEGORIA_ESTOQUE ? "block" : "none";
+    });
+
+    form.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const valor = lerMoeda("valor");
+
+        if (!Number.isFinite(valor) || valor <= 0) {
+            mostrarMensagem("Informe um valor válido.", "error");
+            return;
+        }
+
+        const novaDespesa = {
+
+            descricao: document
+                .getElementById("descricao")
+                .value
+                .trim(),
+
+            categoria: document
+                .getElementById("categoria")
+                .value,
+
+            valor: valor,
+
+            observacoes: document
+                .getElementById("observacoes")
+                .value
+                .trim()
+        };
+
+        if (!novaDespesa.descricao || !novaDespesa.categoria) {
+            mostrarMensagem(
+                "Preencha a descrição e a categoria.",
+                "error"
+            );
+            return;
+        }
+
+        btnSalvar.disabled = true;
+        btnSalvar.textContent = "Salvando...";
+
+        try {
+
+            const resposta = await fetch(API, {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify(novaDespesa)
+            });
+
+            if (!resposta.ok) {
+
+                const detalhe = await resposta.text();
+
+                throw new Error(
+                    detalhe || "Não foi possível registrar o lançamento."
+                );
+            }
+
+            form.reset();
+
+            document.getElementById("infoEstoque").style.display = "none";
+
+            mostrarMensagem(
+                "Lançamento registrado com sucesso!",
+                "success"
+            );
+
+            await carregarDespesas();
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            mostrarMensagem(
+                erro.message || "Erro ao registrar lançamento.",
+                "error"
+            );
+
+        } finally {
+
+            btnSalvar.disabled = false;
+            btnSalvar.textContent = "Registrar lançamento";
+        }
+
+    });
+
+    document
+        .getElementById("pesquisa")
+        .addEventListener("input", renderizarTabela);
+
+    document
+        .getElementById("filtroCategoria")
+        .addEventListener("change", renderizarTabela);
+
+    carregarDespesas();
+
+</script>
+
+</body>
+</html>

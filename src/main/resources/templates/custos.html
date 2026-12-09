@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custos de Produção | Paçoca Manager</title>
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #111;
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 35px;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #999;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            min-width: 0;
+            background: #1b1b1b;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .card small {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .card h2 {
+            color: #e5b94b;
+            font-size: 27px;
+            margin-top: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .card p {
+            color: #888;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 350px minmax(0, 1fr);
+            gap: 20px;
+            align-items: start;
+        }
+
+        .section {
+            min-width: 0;
+            background: #1b1b1b;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+
+        .section h2 {
+            font-size: 19px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #bbb;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            min-width: 0;
+            background: #111;
+            border: 1px solid #444;
+            border-radius: 7px;
+            padding: 12px;
+            color: white;
+            margin-bottom: 18px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #d6a83e;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #d6a83e;
+            color: #111;
+            border: none;
+            border-radius: 7px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        button:hover {
+            background: #f0c75e;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .info {
+            background: #292316;
+            border: 1px solid #57451e;
+            border-radius: 8px;
+            padding: 13px;
+            margin-top: 18px;
+            color: #d9bd79;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .table-container {
+            width: 100%;
+            min-width: 0;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+            font-size: 14px;
+        }
+
+        th {
+            color: #999;
+            font-weight: normal;
+        }
+
+        td {
+            color: #ddd;
+        }
+
+        .status {
+            display: inline-block;
+            background: #183c29;
+            color: #66d69a;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .status.inativo {
+            background: #333;
+            color: #aaa;
+        }
+
+        .empty {
+            text-align: center;
+            color: #888;
+            padding: 30px;
+        }
+
+        .message {
+            display: none;
+            padding: 13px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        .message.success {
+            display: block;
+            background: #183c29;
+            color: #66d69a;
+        }
+
+        .message.error {
+            display: block;
+            background: #421d1d;
+            color: #ff8585;
+        }
+
+        @media (max-width: 1000px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 750px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .main {
+                width: 100%;
+                padding: 18px;
+            }
+
+            .header {
+                margin-bottom: 22px;
+            }
+
+            .header h1 {
+                font-size: 24px;
+            }
+
+            .header p {
+                font-size: 14px;
+                line-height: 1.5;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                margin-bottom: 20px;
+            }
+
+            .card {
+                padding: 18px;
+            }
+
+            .card h2 {
+                font-size: 24px;
+                margin-top: 10px;
+            }
+
+            .content-grid {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 14px;
+            }
+
+            .section {
+                padding: 18px;
+                margin-bottom: 0;
+            }
+
+            .section h2 {
+                font-size: 17px;
+                margin-bottom: 18px;
+            }
+
+            input {
+                font-size: 16px;
+                padding: 13px;
+                margin-bottom: 16px;
+            }
+
+            button {
+                padding: 14px;
+                font-size: 15px;
+            }
+
+            .info {
+                font-size: 13px;
+            }
+
+            .table-container {
+                overflow: visible;
+            }
+
+            table {
+                min-width: 0;
+                width: 100%;
+                border-collapse: separate;
+                border-spacing: 0 12px;
+            }
+
+            table thead {
+                display: none;
+            }
+
+            table tbody {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            table tbody tr {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                background: #151515;
+                border: 1px solid #333;
+                border-radius: 10px;
+                padding: 8px 14px;
+            }
+
+            table tbody tr td {
+                display: flex;
+                justify-content: space-between;
+                align-items: flex-start;
+                gap: 14px;
+                width: 100%;
+                padding: 11px 0;
+                border-bottom: 1px solid #292929;
+                font-size: 14px;
+                text-align: right;
+                overflow-wrap: anywhere;
+            }
+
+            table tbody tr td:last-child {
+                border-bottom: none;
+            }
+
+            table tbody tr td::before {
+                content: attr(data-label);
+                flex: 0 0 82px;
+                color: #999;
+                font-size: 13px;
+                text-align: left;
+                font-weight: bold;
+            }
+
+            table tbody tr td.empty {
+                display: block;
+                padding: 18px 5px;
+                border: none;
+                text-align: center;
+            }
+
+            table tbody tr td.empty::before {
+                display: none;
+            }
+
+            .status {
+                white-space: nowrap;
+            }
+        }
+
+        /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+        @media (min-width: 1100px) {
+            .header h1 { font-size: 32px !important; }
+            .header p { font-size: 15px !important; }
+            .card small { font-size: 15px !important; }
+            .card h2 { font-size: 29px !important; }
+            .card p { font-size: 15px !important; }
+            .section h2 { font-size: 20px !important; }
+            label { font-size: 15px !important; }
+            input { font-size: 15px !important; }
+            th { font-size: 14px !important; }
+            td { font-size: 15px !important; }
+        }
+    
+        /* Identidade visual: mascotes de estado */
+        .mascot-empty-art {
+            display: block;
+            width: 110px;
+            height: 98px;
+            max-width: 35%;
+            object-fit: contain;
+            margin: 0 auto 8px;
+        }
+        .mascot-empty-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: normal;
+            line-height: 1.45;
+        }
+        .mascot-empty-copy strong {
+            color: #f0c45a;
+            font-size: 14px;
+        }
+        .mascot-empty-copy span {
+            color: #aaa;
+            font-size: 13px;
+        }
+        .mascot-message-art {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 7px;
+        }
+        .mascot-report-art {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @media (max-width: 750px) {
+            .mascot-empty-art { width: 90px; height: 82px; }
+            .mascot-empty-copy strong { font-size: 13px; }
+            .mascot-empty-copy span { font-size: 12px; }
+            .mascot-message-art { width: 30px; height: 30px; }
+        }
+        @media (max-width: 360px) {
+            .mascot-empty-art { width: 78px; height: 72px; }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside th:replace="~{fragments/sidebar :: sidebar('custos')}"></aside>
+
+    <main class="main">
+
+        <header class="header">
+            <h1>Custos de Produção</h1>
+            <p>Gerencie os custos de fabricação dos seus pacotes de paçoca.</p>
+        </header>
+
+        <section class="cards">
+
+            <div class="card">
+                <small>Custo de uma paçoca</small>
+                <h2 id="custoPacoca">R$ 0,00</h2>
+                <p>Valor individual da paçoca</p>
+            </div>
+
+            <div class="card">
+                <small>Custo do saquinho</small>
+                <h2 id="custoSaquinho">R$ 0,00</h2>
+                <p>Embalagem individual do pacote</p>
+            </div>
+
+            <div class="card">
+                <small>Custo completo do pacote</small>
+                <h2 id="custoPacote">R$ 0,00</h2>
+                <p id="unidadesPacote">Considerando 4 paçocas</p>
+            </div>
+
+        </section>
+
+        <div class="content-grid">
+
+            <section class="section">
+                <h2>Novo custo de produção</h2>
+
+                <div id="mensagem" class="message"></div>
+
+                <form id="formCusto">
+
+                    <label for="valorPacoca">Custo de uma paçoca (R$)</label>
+                    <input
+                            type="text"
+                            id="valorPacoca"
+                            data-moeda="4"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            value="0,0000"
+                            required
+                    >
+
+                    <label for="valorSaquinho">Custo do saquinho (R$)</label>
+                    <input
+                            type="text"
+                            id="valorSaquinho"
+                            data-moeda="4"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            value="0,0000"
+                            required
+                    >
+
+                    <label for="unidades">Paçocas por pacote</label>
+                    <input
+                            type="number"
+                            id="unidades"
+                            min="1"
+                            step="1"
+                            value="4"
+                            required
+                    >
+
+                    <button type="submit" id="btnSalvar">
+                        Cadastrar novo custo
+                    </button>
+
+                </form>
+
+                <div class="info">
+                    <strong>Importante:</strong><br>
+                    Ao cadastrar um novo custo, o anterior será desativado.
+                    As vendas antigas continuarão mantendo seus custos originais.
+                </div>
+            </section>
+
+            <section class="section">
+                <h2>Histórico de custos</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Paçoca</th>
+                            <th>Saquinho</th>
+                            <th>Pacote</th>
+                            <th>Unidades</th>
+                            <th>Status</th>
+                        </tr>
+                        </thead>
+
+                        <tbody id="historico">
+                        <tr>
+                            <td colspan="6" class="empty">
+                                Carregando histórico...
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script th:src="@{/js/mascara-moeda.js}"></script>
+
+<script>
+    const API = "/api/custos-producao";
+
+    const dinheiro = valor => {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    };
+
+    const dataFormatada = data => {
+        if (!data) return "-";
+
+        return new Date(data).toLocaleString("pt-BR", {
+            dateStyle: "short",
+            timeStyle: "short"
+        });
+    };
+
+    function mostrarMensagem(texto, tipo) {
+        const elemento = document.getElementById("mensagem");
+        const alvo = elemento;
+        alvo.textContent = "";
+        alvo.className = "message " + tipo;
+
+        if (tipo === "success") {
+            const imagem = document.createElement("img");
+            imagem.src = "/images/mascote-comemorando.png";
+            imagem.alt = "Paçoquinha comemorando";
+            imagem.className = "mascot-message-art";
+            alvo.appendChild(imagem);
+        }
+
+        alvo.appendChild(document.createTextNode(texto));
+    }
+
+    async function carregarCustos() {
+        try {
+            const resposta = await fetch(API);
+
+            if (!resposta.ok) {
+                throw new Error("Não foi possível carregar o histórico.");
+            }
+
+            const custos = await resposta.json();
+            const historico = document.getElementById("historico");
+
+            historico.innerHTML = "";
+
+            if (custos.length === 0) {
+                historico.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="empty">
+                            <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+                <strong>Nenhum custo cadastrado</strong>
+                <span>Cadastre seu primeiro custo de produção para começar.</span>
+            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            custos.forEach(custo => {
+                const linha = document.createElement("tr");
+
+                linha.innerHTML = `
+                    <td data-label="Data">${dataFormatada(custo.criadoEm)}</td>
+                    <td data-label="Paçoca">${dinheiro(custo.custoPacoca)}</td>
+                    <td data-label="Saquinho">${dinheiro(custo.custoSaquinho)}</td>
+                    <td data-label="Pacote">${dinheiro(custo.custoPacote)}</td>
+                    <td data-label="Unidades">${custo.unidadesPorPacote}</td>
+                    <td data-label="Status">
+                        <span class="status ${custo.ativo ? "" : "inativo"}">
+                            ${custo.ativo ? "Ativo" : "Inativo"}
+                        </span>
+                    </td>
+                `;
+
+                historico.appendChild(linha);
+            });
+
+        } catch (erro) {
+            document.getElementById("historico").innerHTML = `
+                <tr>
+                    <td colspan="6" class="empty">
+                        <div class="mascot-empty-copy">
+                            <img class="mascot-empty-art" src="/images/mascote-triste.png" alt="Paçoquinha triste">
+                            <strong>Não foi possível carregar os custos</strong>
+                            <span>${erro.message}</span>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    async function carregarCustoAtivo() {
+        try {
+            const resposta = await fetch(API + "/ativo");
+
+            if (resposta.status === 404) {
+                document.getElementById("custoPacoca").textContent = "—";
+                document.getElementById("custoSaquinho").textContent = "—";
+                document.getElementById("custoPacote").textContent = "—";
+                return;
+            }
+
+            if (!resposta.ok) {
+                throw new Error("Erro ao buscar custo ativo.");
+            }
+
+            const custo = await resposta.json();
+
+            document.getElementById("custoPacoca").textContent =
+                dinheiro(custo.custoPacoca);
+
+            document.getElementById("custoSaquinho").textContent =
+                dinheiro(custo.custoSaquinho);
+
+            document.getElementById("custoPacote").textContent =
+                dinheiro(custo.custoPacote);
+
+            document.getElementById("unidadesPacote").textContent =
+                `Considerando ${custo.unidadesPorPacote} paçocas`;
+
+        } catch (erro) {
+            console.error(erro);
+        }
+    }
+
+    document.getElementById("formCusto").addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const custoPacoca = lerMoeda("valorPacoca");
+        const custoSaquinho = lerMoeda("valorSaquinho");
+        const unidades = Number(document.getElementById("unidades").value);
+
+        if (
+            !Number.isFinite(custoPacoca) ||
+            !Number.isFinite(custoSaquinho) ||
+            custoPacoca <= 0 ||
+            custoSaquinho <= 0 ||
+            unidades <= 0 ||
+            !Number.isInteger(unidades)
+        ) {
+            mostrarMensagem("Informe valores válidos.", "error");
+            return;
+        }
+
+        const dados = {
+            custoPacoca: custoPacoca,
+            custoSaquinho: custoSaquinho,
+            unidadesPorPacote: unidades,
+            ativo: true
+        };
+
+        const botao = document.getElementById("btnSalvar");
+
+        botao.disabled = true;
+        botao.textContent = "Salvando...";
+
+        try {
+            const resposta = await fetch(API, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(dados)
+            });
+
+            if (!resposta.ok) {
+                const erro = await resposta.text();
+                throw new Error(erro || "Erro ao cadastrar custo.");
+            }
+
+            mostrarMensagem("Novo custo cadastrado com sucesso!", "success");
+
+            document.getElementById("formCusto").reset();
+            document.getElementById("unidades").value = 4;
+
+            await carregarCustos();
+            await carregarCustoAtivo();
+
+        } catch (erro) {
+            mostrarMensagem(erro.message, "error");
+
+        } finally {
+            botao.disabled = false;
+            botao.textContent = "Cadastrar novo custo";
+        }
+    });
+
+    carregarCustos();
+    carregarCustoAtivo();
+</script>
+
+</body>
+</html>

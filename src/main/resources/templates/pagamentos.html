@@ -1,0 +1,1285 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pagamentos | Paçoca Manager</title>
+  <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+  <link rel="stylesheet" th:href="@{/css/identidade-visual.css}">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+      background: #101010;
+      color: #f5f5f5;
+      min-height: 100vh;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .main {
+      flex: 1;
+      padding: 35px;
+      min-width: 0;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      color: #888;
+      font-size: 15px;
+    }
+
+    .gold {
+      color: #F5C84C;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: #191919;
+      border: 1px solid #2a2a2a;
+      border-radius: 13px;
+      padding: 22px;
+    }
+
+    .stat-card span {
+      color: #888;
+      font-size: 14px;
+    }
+
+    .stat-card h2 {
+      margin-top: 12px;
+      font-size: 25px;
+      color: #F5C84C;
+      overflow-wrap: anywhere;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: #191919;
+      border: 1px solid #2a2a2a;
+      border-radius: 13px;
+      padding: 24px;
+      min-width: 0;
+    }
+
+    .panel h2 {
+      font-size: 18px;
+      margin-bottom: 7px;
+    }
+
+    .panel-description {
+      color: #888;
+      font-size: 14px;
+      margin-bottom: 24px;
+    }
+
+    .field {
+      margin-bottom: 17px;
+    }
+
+    label {
+      display: block;
+      color: #bbb;
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      min-width: 0;
+      padding: 12px 13px;
+      background: #101010;
+      border: 1px solid #363636;
+      border-radius: 8px;
+      color: white;
+      outline: none;
+      font-size: 15px;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 75px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #F5C84C;
+    }
+
+    select option {
+      background: #191919;
+    }
+
+    .summary {
+      background: #242015;
+      border: 1px solid #514322;
+      padding: 15px;
+      border-radius: 9px;
+      margin: 20px 0;
+    }
+
+    .summary-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: #bbb;
+    }
+
+    .summary-line:last-child {
+      margin-bottom: 0;
+    }
+
+    .summary-line strong {
+      color: #F5C84C;
+      text-align: right;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      background: #F5C84C;
+      color: #17130a;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      transition: .2s;
+    }
+
+    .btn:hover {
+      background: #efc45f;
+    }
+
+    .btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .history-header input {
+      max-width: 240px;
+    }
+
+    .table-container {
+      width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th {
+      color: #888;
+      font-size: 12px;
+      text-align: left;
+      padding: 13px 10px;
+      border-bottom: 1px solid #333;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+
+    td {
+      padding: 15px 10px;
+      border-bottom: 1px solid #292929;
+      font-size: 14px;
+      color: #ddd;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .btn-pagamento-acao { border:1px solid #444; background:#202020; color:#eee; border-radius:6px; padding:7px 9px; margin:2px; cursor:pointer; }
+    .btn-pagamento-acao.perigo { border-color:#713838; color:#ff9b9b; }
+    .acoes-pagamento { white-space:nowrap; }
+    .value {
+      color: #F5C84C;
+      font-weight: bold;
+    }
+
+    .method {
+      display: inline-block;
+      padding: 5px 9px;
+      border-radius: 6px;
+      background: #292929;
+      color: #ddd;
+      font-size: 12px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 35px 10px;
+      color: #777;
+      font-size: 14px;
+    }
+
+    .message {
+      display: none;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      font-size: 14px;
+    }
+
+    .message.success {
+      display: block;
+      background: #173321;
+      color: #8be0a5;
+      border: 1px solid #285b39;
+    }
+
+    .message.error {
+      display: block;
+      background: #391b1b;
+      color: #ff9999;
+      border: 1px solid #653030;
+    }
+
+    .refresh {
+      background: transparent;
+      border: 1px solid #444;
+      color: #ddd;
+      border-radius: 7px;
+      padding: 9px 13px;
+      cursor: pointer;
+    }
+
+    .refresh:hover {
+      border-color: #F5C84C;
+      color: #F5C84C;
+    }
+
+    .hint {
+      color: #777;
+      font-size: 12px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 1050px) {
+      .content-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    @media (max-width: 750px) {
+      .layout {
+        flex-direction: column;
+        width: 100%;
+      }
+
+      .main {
+        width: 100%;
+        min-width: 0;
+        padding: 16px;
+      }
+
+      .header {
+        margin-bottom: 22px;
+      }
+
+      .header h1 {
+        font-size: 24px;
+      }
+
+      .header p {
+        font-size: 14px;
+        line-height: 1.5;
+      }
+
+      .stats {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .stat-card {
+        padding: 17px;
+      }
+
+      .stat-card h2 {
+        font-size: 22px;
+        margin-top: 8px;
+      }
+
+      .content-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      .panel {
+        width: 100%;
+        min-width: 0;
+        padding: 17px;
+        border-radius: 11px;
+      }
+
+      .panel h2 {
+        font-size: 17px;
+      }
+
+      .panel-description {
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 19px;
+      }
+
+      .field {
+        margin-bottom: 15px;
+      }
+
+      input,
+      select,
+      textarea {
+        font-size: 16px;
+        padding: 13px;
+      }
+
+      .summary {
+        padding: 13px;
+        margin: 17px 0;
+      }
+
+      .summary-line {
+        font-size: 13px;
+        gap: 8px;
+      }
+
+      .btn {
+        padding: 14px;
+        font-size: 15px;
+      }
+
+      .history-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 13px;
+        margin-bottom: 16px;
+      }
+
+      .history-header > div {
+        width: 100%;
+      }
+
+      .history-header h2 {
+        line-height: 1.4;
+      }
+
+      .refresh {
+        width: 100%;
+        padding: 12px;
+      }
+
+      .history-header + .field {
+        margin-bottom: 14px;
+      }
+
+      .history-header + .field input {
+        max-width: none;
+        width: 100%;
+      }
+
+      /* Histórico em cartões no celular */
+      .table-container {
+        width: 100%;
+        min-width: 0;
+        overflow: visible;
+      }
+
+      .table-container table {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        border-collapse: separate;
+      }
+
+      .table-container thead {
+        display: none;
+      }
+
+      .table-container tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+      }
+
+      .table-container tbody tr.payment-row {
+        display: block;
+        width: 100%;
+        background: #141414;
+        border: 1px solid #303030;
+        border-radius: 10px;
+        padding: 7px 13px;
+      }
+
+      .table-container tbody tr.payment-row td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        padding: 11px 0;
+        border-bottom: 1px solid #292929;
+        font-size: 14px;
+        text-align: right;
+      }
+
+      .table-container tbody tr.payment-row td::before {
+        content: attr(data-label);
+        color: #888;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+        text-align: left;
+        flex-shrink: 0;
+      }
+
+      .table-container tbody tr.payment-row td:first-child {
+        color: #fff;
+        font-weight: 700;
+      }
+
+      .table-container tbody tr.payment-row td:last-child {
+        border-bottom: none;
+      }
+
+      .table-container tbody tr.payment-row td.value {
+        color: #F5C84C;
+        font-size: 15px;
+        font-weight: 800;
+      }
+
+      .method {
+        font-size: 12px;
+      }
+
+      .table-container tbody tr.empty-row {
+        display: block;
+        width: 100%;
+      }
+
+      .table-container tbody tr.empty-row td {
+        display: block;
+        width: 100%;
+        padding: 25px 10px;
+        text-align: center;
+        border: none;
+      }
+
+      .message {
+        line-height: 1.5;
+      }
+    }
+
+    /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+    @media (min-width: 1100px) {
+      .header h1 {
+        font-size: 32px !important;
+      }
+
+      .header p {
+        font-size: 15px !important;
+      }
+
+      .stat-card span {
+        font-size: 15px !important;
+      }
+
+      .stat-card h2 {
+        font-size: 29px !important;
+      }
+
+      .panel h2 {
+        font-size: 20px !important;
+      }
+
+      .panel-description {
+        font-size: 15px !important;
+      }
+
+      label {
+        font-size: 15px !important;
+      }
+
+      input, select, textarea {
+        font-size: 15px !important;
+      }
+
+      th {
+        font-size: 14px !important;
+      }
+
+      td {
+        font-size: 15px !important;
+      }
+    }
+  
+        /* Identidade visual: mascotes de estado */
+        .mascot-empty-art {
+            display: block;
+            width: 110px;
+            height: 98px;
+            max-width: 35%;
+            object-fit: contain;
+            margin: 0 auto 8px;
+        }
+        .mascot-empty-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: normal;
+            line-height: 1.45;
+        }
+        .mascot-empty-copy strong {
+            color: #f0c45a;
+            font-size: 14px;
+        }
+        .mascot-empty-copy span {
+            color: #aaa;
+            font-size: 13px;
+        }
+        .mascot-message-art {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 7px;
+        }
+        .mascot-report-art {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @media (max-width: 750px) {
+            .mascot-empty-art { width: 90px; height: 82px; }
+            .mascot-empty-copy strong { font-size: 13px; }
+            .mascot-empty-copy span { font-size: 12px; }
+            .mascot-message-art { width: 30px; height: 30px; }
+        }
+        @media (max-width: 360px) {
+            .mascot-empty-art { width: 78px; height: 72px; }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+  <aside th:replace="~{fragments/sidebar :: sidebar('pagamentos')}"></aside>
+
+  <main class="main">
+
+    <header class="header">
+      <div>
+        <h1>Controle de <span class="gold">Pagamentos</span></h1>
+        <p>Registre recebimentos e acompanhe os valores pendentes.</p>
+      </div>
+    </header>
+
+    <section class="stats">
+
+      <div class="stat-card">
+        <span>Total recebido</span>
+        <h2 id="totalRecebido">R$ 0,00</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Pagamentos registrados</span>
+        <h2 id="totalPagamentos">0</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Total a receber</span>
+        <h2 id="totalPendente">R$ 0,00</h2>
+      </div>
+
+    </section>
+
+    <section class="content-grid">
+
+      <div class="panel">
+
+        <h2>➕ Registrar pagamento</h2>
+        <p class="panel-description">
+          Selecione uma venda e informe o valor recebido.
+        </p>
+
+        <div id="mensagem" class="message"></div>
+
+        <form id="formPagamento">
+
+          <div class="field">
+            <label for="venda">Venda</label>
+            <select id="venda" required>
+              <option value="">Carregando vendas...</option>
+            </select>
+            <p class="hint">
+              Apenas vendas com saldo pendente aparecem aqui.
+            </p>
+          </div>
+
+          <div class="summary">
+
+            <div class="summary-line">
+              <span>Valor da venda</span>
+              <strong id="valorVenda">R$ 0,00</strong>
+            </div>
+
+            <div class="summary-line">
+              <span>Já recebido</span>
+              <strong id="valorRecebido">R$ 0,00</strong>
+            </div>
+
+            <div class="summary-line">
+              <span>Falta receber</span>
+              <strong id="valorRestante">R$ 0,00</strong>
+            </div>
+
+          </div>
+
+          <div class="field">
+            <label for="valorPago">Valor recebido (R$)</label>
+            <input
+                    type="text"
+                    id="valorPago"
+                    data-moeda="2"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    value="0,00"
+                    required
+            >
+          </div>
+
+          <div class="field">
+            <label for="formaPagamento">Forma de pagamento</label>
+            <select id="formaPagamento" required>
+              <option value="">Selecione</option>
+              <option value="DINHEIRO">Dinheiro</option>
+              <option value="PIX">Pix</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="observacoes">Observações (opcional)</label>
+            <textarea
+                    id="observacoes"
+                    maxlength="500"
+                    placeholder="Ex.: Segunda parte do pagamento."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn" id="btnSalvar">
+            Registrar pagamento
+          </button>
+
+        </form>
+
+      </div>
+
+      <div class="panel">
+
+        <div class="history-header">
+          <div>
+            <h2>📋 Histórico de pagamentos</h2>
+            <p class="panel-description" style="margin-bottom: 0;">
+              Todos os recebimentos registrados.
+            </p>
+          </div>
+
+          <button class="refresh" onclick="carregarDados()">
+            ↻ Atualizar
+          </button>
+        </div>
+
+        <div class="field">
+          <input
+                  type="text"
+                  id="busca"
+                  placeholder="Buscar por cliente ou forma..."
+          >
+        </div>
+
+        <div class="table-container">
+
+          <table>
+            <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Data</th>
+              <th>Forma</th>
+              <th>Valor recebido</th>
+              <th>Ações</th>
+            </tr>
+            </thead>
+
+            <tbody id="tabelaPagamentos">
+            <tr class="empty-row">
+              <td colspan="5" class="empty">
+                Carregando pagamentos...
+              </td>
+            </tr>
+            </tbody>
+          </table>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<script th:src="@{/js/mascara-moeda.js}"></script>
+
+<script>
+
+  const API_VENDAS = "/api/vendas";
+  const API_PAGAMENTOS = "/api/pagamentos";
+
+  let vendas = [];
+  let pagamentos = [];
+
+  const moeda = valor => {
+    return Number(valor || 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+  };
+
+  const escapar = texto => {
+    return String(texto ?? "").replace(/[&<>"']/g, caractere => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#039;"
+    })[caractere]);
+  };
+
+  function mostrarMensagem(texto, tipo) {
+
+    const elemento = document.getElementById("mensagem");
+        const alvo = elemento;
+        alvo.textContent = "";
+        alvo.className = "message " + tipo;
+
+        if (tipo === "success") {
+            const imagem = document.createElement("img");
+            imagem.src = "/images/mascote-comemorando.png";
+            imagem.alt = "Paçoquinha comemorando";
+            imagem.className = "mascot-message-art";
+            alvo.appendChild(imagem);
+        }
+
+        alvo.appendChild(document.createTextNode(texto));
+
+    setTimeout(() => {
+      elemento.className = "message";
+    }, 5000);
+  }
+
+  function obterIdVenda(pagamento) {
+    return pagamento.venda?.id || null;
+  }
+
+  function obterPagamentosDaVenda(vendaId) {
+
+    return pagamentos.filter(pagamento => {
+      return obterIdVenda(pagamento) === vendaId;
+    });
+  }
+
+  function calcularRecebido(vendaId) {
+
+    return obterPagamentosDaVenda(vendaId).reduce(
+            (total, pagamento) => {
+              return total + Number(pagamento.valorPago || 0);
+            },
+            0
+    );
+  }
+
+  function calcularPendente(venda) {
+
+    const totalVenda = Number(venda.valorTotal || 0);
+    const recebido = calcularRecebido(venda.id);
+
+    return Math.max(0, totalVenda - recebido);
+  }
+
+  function obterNomeCliente(venda) {
+
+    return venda?.cliente?.nome || "Cliente não identificado";
+  }
+
+  function carregarOpcoesVendas() {
+
+    const select = document.getElementById("venda");
+
+    const vendaSelecionada = select.value;
+
+    const vendasPendentes = vendas.filter(venda => {
+      return calcularPendente(venda) > 0.001;
+    });
+
+    select.innerHTML =
+            '<option value="">Selecione uma venda</option>';
+
+    vendasPendentes.forEach(venda => {
+
+      const restante = calcularPendente(venda);
+
+      const opcao = document.createElement("option");
+
+      opcao.value = venda.id;
+
+      opcao.textContent =
+              obterNomeCliente(venda) +
+              " | " +
+              moeda(venda.valorTotal) +
+              " | Falta: " +
+              moeda(restante);
+
+      select.appendChild(opcao);
+    });
+
+    if (
+            vendaSelecionada &&
+            vendasPendentes.some(v => v.id === vendaSelecionada)
+    ) {
+      select.value = vendaSelecionada;
+    }
+
+    if (vendasPendentes.length === 0) {
+
+      select.innerHTML =
+              '<option value="">Nenhuma venda com saldo pendente</option>';
+    }
+
+    atualizarResumoVenda();
+  }
+
+  function atualizarResumoVenda() {
+
+    const vendaId = document.getElementById("venda").value;
+
+    const venda = vendas.find(item => item.id === vendaId);
+
+    const campoValor = document.getElementById("valorPago");
+
+    if (!venda) {
+
+      document.getElementById("valorVenda").textContent =
+              moeda(0);
+
+      document.getElementById("valorRecebido").textContent =
+              moeda(0);
+
+      document.getElementById("valorRestante").textContent =
+              moeda(0);
+
+      campoValor.placeholder = "";
+      return;
+    }
+
+    const total = Number(venda.valorTotal || 0);
+    const recebido = calcularRecebido(venda.id);
+    const restante = calcularPendente(venda);
+
+    document.getElementById("valorVenda").textContent =
+            moeda(total);
+
+    document.getElementById("valorRecebido").textContent =
+            moeda(recebido);
+
+    document.getElementById("valorRestante").textContent =
+            moeda(restante);
+
+    campoValor.placeholder = "Máximo: " + moeda(restante);
+  }
+
+  document.getElementById("venda")
+          .addEventListener("change", atualizarResumoVenda);
+
+  function atualizarIndicadores() {
+
+    const totalRecebido = pagamentos.reduce(
+            (total, pagamento) => {
+              return total + Number(pagamento.valorPago || 0);
+            },
+            0
+    );
+
+    const totalPendente = vendas.reduce(
+            (total, venda) => {
+              return total + calcularPendente(venda);
+            },
+            0
+    );
+
+    document.getElementById("totalRecebido").textContent =
+            moeda(totalRecebido);
+
+    document.getElementById("totalPagamentos").textContent =
+            pagamentos.length;
+
+    document.getElementById("totalPendente").textContent =
+            moeda(totalPendente);
+  }
+
+  function formatarData(data) {
+
+    if (!data) {
+      return "—";
+    }
+
+    const dataObj = new Date(data);
+
+    if (isNaN(dataObj.getTime())) {
+      return "—";
+    }
+
+    return dataObj.toLocaleString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function renderizarPagamentos(lista) {
+
+    const tabela = document.getElementById("tabelaPagamentos");
+
+    if (!lista || lista.length === 0) {
+
+      tabela.innerHTML = `
+        <tr class="empty-row">
+          <td colspan="5" class="empty">
+            <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+                <strong>Nenhum pagamento encontrado</strong>
+                <span>Os pagamentos registrados aparecerão aqui.</span>
+            </div>
+          </td>
+        </tr>
+      `;
+
+      return;
+    }
+
+    tabela.innerHTML = lista.map(pagamento => {
+
+      const venda = pagamento.venda || {};
+
+      const nomeCliente = obterNomeCliente(venda);
+      const forma = pagamento.formaPagamento || "—";
+
+      return `
+        <tr class="payment-row">
+          <td data-label="Cliente">
+            ${escapar(nomeCliente)}
+          </td>
+
+          <td data-label="Data">
+            ${formatarData(pagamento.dataPagamento)}
+          </td>
+
+          <td data-label="Forma">
+            <span class="method">
+              ${escapar(forma)}
+            </span>
+          </td>
+
+          <td data-label="Valor recebido" class="value">
+            ${moeda(pagamento.valorPago)}
+          </td>
+          <td data-label="Ações" class="acoes-pagamento">
+            <button type="button" class="btn-pagamento-acao" onclick="editarPagamento('${pagamento.id}')">Editar</button>
+            <button type="button" class="btn-pagamento-acao perigo" onclick="excluirPagamento('${pagamento.id}')">Excluir</button>
+          </td>
+        </tr>
+      `;
+
+    }).join("");
+  }
+
+  async function editarPagamento(id) {
+    const item = pagamentos.find(p => p.id === id);
+    if (!item) return;
+    const valorTexto = prompt("Valor do pagamento (ex.: 5,00):", Number(item.valorPago || 0).toFixed(2).replace(".", ","));
+    if (valorTexto === null) return;
+    const valorPago = Number(valorTexto.trim().includes(",") ? valorTexto.trim().replace(/\./g, "").replace(",", ".") : valorTexto.trim());
+    const formaPagamento = prompt("Forma de pagamento (DINHEIRO ou PIX):", item.formaPagamento || "PIX");
+    if (formaPagamento === null) return;
+    const forma = formaPagamento.trim().toUpperCase();
+    if (!Number.isFinite(valorPago) || valorPago <= 0 || !["DINHEIRO", "PIX"].includes(forma)) {
+      mostrarMensagem("Informe valor positivo e forma DINHEIRO ou PIX.", "error"); return;
+    }
+    try {
+      const r = await fetch(API_PAGAMENTOS + "/" + id, {method:"PUT", headers:{"Content-Type":"application/json"}, body:JSON.stringify({valorPago, formaPagamento:forma, observacoes:item.observacoes || ""})});
+      if (!r.ok) throw new Error(await r.text());
+      mostrarMensagem("Pagamento atualizado.", "success"); await carregarDados();
+    } catch(e) { mostrarMensagem("Não foi possível editar: " + e.message, "error"); }
+  }
+
+  async function excluirPagamento(id) {
+    if (!confirm("Excluir este pagamento? O saldo da venda será recalculado automaticamente.")) return;
+    try {
+      const r = await fetch(API_PAGAMENTOS + "/" + id, {method:"DELETE"});
+      if (!r.ok) throw new Error(await r.text());
+      mostrarMensagem("Pagamento excluído e saldo atualizado.", "success"); await carregarDados();
+    } catch(e) { mostrarMensagem("Não foi possível excluir: " + e.message, "error"); }
+  }
+
+  async function carregarDados() {
+
+    const tabela = document.getElementById("tabelaPagamentos");
+
+    tabela.innerHTML = `
+      <tr class="empty-row">
+        <td colspan="5" class="empty">
+          Carregando dados...
+        </td>
+      </tr>
+    `;
+
+    try {
+
+      const [respostaVendas, respostaPagamentos] =
+              await Promise.all([
+                fetch(API_VENDAS),
+                fetch(API_PAGAMENTOS)
+              ]);
+
+      if (!respostaVendas.ok) {
+        throw new Error("Não foi possível carregar as vendas.");
+      }
+
+      if (!respostaPagamentos.ok) {
+        throw new Error("Não foi possível carregar os pagamentos.");
+      }
+
+      const dadosVendas = await respostaVendas.json();
+      const dadosPagamentos = await respostaPagamentos.json();
+
+      vendas = Array.isArray(dadosVendas) ? dadosVendas : [];
+      pagamentos = Array.isArray(dadosPagamentos)
+              ? dadosPagamentos
+              : [];
+
+      pagamentos.sort((a, b) => {
+        return new Date(b.dataPagamento || 0) -
+                new Date(a.dataPagamento || 0);
+      });
+
+      atualizarIndicadores();
+      carregarOpcoesVendas();
+      renderizarPagamentos(pagamentos);
+
+    } catch (erro) {
+
+      tabela.innerHTML = `
+        <tr class="empty-row">
+          <td colspan="5" class="empty">
+            <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-triste.png" alt="Paçoquinha triste">
+                <strong>Não foi possível carregar os pagamentos</strong>
+                <span>Confira a conexão e tente novamente.</span>
+            </div>
+          </td>
+        </tr>
+      `;
+
+      mostrarMensagem(erro.message, "error");
+    }
+  }
+
+  document.getElementById("formPagamento")
+          .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const vendaId =
+                    document.getElementById("venda").value;
+
+            const valorPago = lerMoeda("valorPago");
+
+            const formaPagamento =
+                    document.getElementById("formaPagamento").value;
+
+            const observacoes =
+                    document.getElementById("observacoes").value.trim();
+
+            const venda = vendas.find(item => item.id === vendaId);
+
+            if (!venda) {
+              mostrarMensagem("Selecione uma venda válida.", "error");
+              return;
+            }
+
+            if (!Number.isFinite(valorPago) || valorPago <= 0) {
+              mostrarMensagem("Informe um valor válido.", "error");
+              return;
+            }
+
+            const restante = calcularPendente(venda);
+
+            if (valorPago > restante + 0.001) {
+              mostrarMensagem(
+                      "O pagamento não pode ultrapassar o saldo pendente de " +
+                      moeda(restante) + ".",
+                      "error"
+              );
+              return;
+            }
+
+            if (!["DINHEIRO", "PIX"].includes(formaPagamento)) {
+              mostrarMensagem(
+                      "Selecione uma forma de pagamento válida.",
+                      "error"
+              );
+              return;
+            }
+
+            const pagamento = {
+              venda: {
+                id: vendaId
+              },
+              valorPago: valorPago,
+              formaPagamento: formaPagamento,
+              observacoes: observacoes
+            };
+
+            const botao = document.getElementById("btnSalvar");
+
+            botao.disabled = true;
+            botao.textContent = "Salvando...";
+
+            try {
+
+              const resposta = await fetch(API_PAGAMENTOS, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify(pagamento)
+              });
+
+              if (!resposta.ok) {
+
+                const erroTexto = await resposta.text();
+
+                throw new Error(
+                        erroTexto || "Não foi possível registrar o pagamento."
+                );
+              }
+
+              mostrarMensagem(
+                      "Pagamento registrado com sucesso!",
+                      "success"
+              );
+
+              document.getElementById("formPagamento").reset();
+
+              await carregarDados();
+
+            } catch (erro) {
+
+              mostrarMensagem(
+                      "Erro ao registrar pagamento: " + erro.message,
+                      "error"
+              );
+
+            } finally {
+
+              botao.disabled = false;
+              botao.textContent = "Registrar pagamento";
+            }
+
+          });
+
+  document.getElementById("busca")
+          .addEventListener("input", function() {
+
+            const termo = this.value.toLowerCase().trim();
+
+            const filtrados = pagamentos.filter(pagamento => {
+
+              const nome = obterNomeCliente(pagamento.venda)
+                      .toLowerCase();
+
+              const forma = (
+                      pagamento.formaPagamento || ""
+              ).toLowerCase();
+
+              return nome.includes(termo) || forma.includes(termo);
+            });
+
+            renderizarPagamentos(filtrados);
+          });
+
+  carregarDados();
+
+</script>
+
+</body>
+</html>

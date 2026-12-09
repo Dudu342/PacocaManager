@@ -1,0 +1,558 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios | Paçoca Manager</title>
+    <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #111;
+            color: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        main {
+            flex: 1;
+            padding: 35px;
+            min-width: 0;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #999;
+        }
+
+        .filtros {
+            background: #1b1b1b;
+            border: 1px solid #333;
+            padding: 22px;
+            border-radius: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: end;
+            margin-bottom: 25px;
+        }
+
+        .campo {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .campo label {
+            color: #aaa;
+            font-size: 14px;
+        }
+
+        input {
+            background: #111;
+            border: 1px solid #444;
+            color: white;
+            padding: 12px;
+            border-radius: 7px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #d6a83e;
+        }
+
+        button {
+            border: none;
+            padding: 12px 20px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+            background: #d6a83e;
+            color: #171717;
+            transition: .2s;
+        }
+
+        button:hover {
+            background: #f0c75e;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .atalhos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .atalhos button {
+            background: #303030;
+            color: #ddd;
+            padding: 10px 13px;
+        }
+
+        .atalhos button:hover {
+            background: #414141;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .card {
+            background: #1b1b1b;
+            border: 1px solid #333;
+            padding: 22px;
+            border-radius: 12px;
+        }
+
+        .card p {
+            color: #999;
+            font-size: 15px;
+            margin-bottom: 14px;
+        }
+
+        .card h2 {
+            font-size: 25px;
+            color: #e5b94b;
+        }
+
+        .card small {
+            display: block;
+            color: #777;
+            margin-top: 10px;
+        }
+
+        .verde {
+            color: #42c98a !important;
+        }
+
+        .vermelho {
+            color: #f06c6c !important;
+        }
+
+        .secao {
+            margin-top: 28px;
+        }
+
+        .secao h2 {
+            font-size: 19px;
+            margin-bottom: 15px;
+        }
+
+        .mensagem {
+            color: #999;
+            background: #1b1b1b;
+            border: 1px solid #333;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .erro {
+            color: #ff7777;
+            border-color: #632b2b;
+        }
+
+        @media(max-width: 1000px) {
+            .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media(max-width: 750px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            main {
+                padding: 20px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+
+        /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+        @media (min-width: 1100px) {
+            .topbar h1 { font-size: 32px !important; }
+            .topbar p { font-size: 15px !important; }
+            .card-label { font-size: 15px !important; }
+            .card-value { font-size: 29px !important; }
+            .card-description { font-size: 15px !important; }
+            .panel h2 { font-size: 20px !important; }
+            .panel-subtitle { font-size: 15px !important; }
+            .form-group label, label { font-size: 15px !important; }
+            input, select, textarea { font-size: 15px !important; }
+            th { font-size: 14px !important; }
+            td { font-size: 15px !important; }
+        }
+
+    
+        /* Identidade visual: mascotes de estado */
+        .mascot-empty-art {
+            display: block;
+            width: 110px;
+            height: 98px;
+            max-width: 35%;
+            object-fit: contain;
+            margin: 0 auto 8px;
+        }
+        .mascot-empty-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: normal;
+            line-height: 1.45;
+        }
+        .mascot-empty-copy strong {
+            color: #f0c45a;
+            font-size: 14px;
+        }
+        .mascot-empty-copy span {
+            color: #aaa;
+            font-size: 13px;
+        }
+        .mascot-message-art {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 7px;
+        }
+        .mascot-report-art {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        .mensagem-com-mascote {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .mensagem-com-mascote .mascot-report-art {
+            flex: 0 0 auto;
+        }
+        @media (max-width: 750px) {
+            .mensagem-com-mascote { gap: 6px; }
+            .mascot-empty-art { width: 90px; height: 82px; }
+            .mascot-empty-copy strong { font-size: 13px; }
+            .mascot-empty-copy span { font-size: 12px; }
+            .mascot-message-art { width: 30px; height: 30px; }
+        }
+        @media (max-width: 360px) {
+            .mascot-empty-art { width: 78px; height: 72px; }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside th:replace="~{fragments/sidebar :: sidebar('relatorios')}"></aside>
+
+    <main>
+
+        <div class="header">
+            <h1>Relatórios financeiros</h1>
+            <p>Acompanhe os resultados do seu negócio por período.</p>
+        </div>
+
+        <section class="filtros">
+
+            <div class="campo">
+                <label for="inicio">Data inicial</label>
+                <input type="date" id="inicio">
+            </div>
+
+            <div class="campo">
+                <label for="fim">Data final</label>
+                <input type="date" id="fim">
+            </div>
+
+            <button onclick="buscarRelatorio()">Gerar relatório</button>
+
+            <div class="atalhos">
+                <button onclick="periodoHoje()">Hoje</button>
+                <button onclick="periodo7Dias()">Últimos 7 dias</button>
+                <button onclick="periodoMes()">Mês atual</button>
+            </div>
+
+        </section>
+
+        <div id="mensagem" class="mensagem mensagem-com-mascote">
+            <img class="mascot-report-art" src="/images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+            Selecione um período para gerar seu relatório.
+        </div>
+
+        <section class="secao">
+            <h2>Resumo financeiro</h2>
+
+            <div class="grid">
+
+                <div class="card">
+                    <p>Faturamento</p>
+                    <h2 id="faturamento">R$ 0,00</h2>
+                    <small>Total das vendas no período</small>
+                </div>
+
+                <div class="card">
+                    <p>Lucro bruto</p>
+                    <h2 id="lucroBruto">R$ 0,00</h2>
+                    <small>Faturamento menos custo de produção</small>
+                </div>
+
+                <div class="card">
+                    <p>Lucro líquido</p>
+                    <h2 id="lucroLiquido">R$ 0,00</h2>
+                    <small>Após descontar as despesas</small>
+                </div>
+
+                <div class="card">
+                    <p>Custo de produção</p>
+                    <h2 id="custoProducao">R$ 0,00</h2>
+                    <small>Custo dos pacotes vendidos</small>
+                </div>
+
+                <div class="card">
+                    <p>Total de despesas</p>
+                    <h2 id="despesas">R$ 0,00</h2>
+                    <small>Despesas lançadas no período</small>
+                </div>
+
+                <div class="card">
+                    <p>Total recebido</p>
+                    <h2 id="totalRecebido">R$ 0,00</h2>
+                    <small>Pagamentos feitos no período</small>
+                </div>
+
+                <div class="card">
+                    <p>Valores a receber</p>
+                    <h2 id="totalAReceber">R$ 0,00</h2>
+                    <small>Saldo pendente das vendas do período</small>
+                </div>
+
+                <div class="card">
+                    <p>Quantidade de vendas</p>
+                    <h2 id="quantidadeVendas">0</h2>
+                    <small>Vendas registradas no período</small>
+                </div>
+
+                <div class="card">
+                    <p>Pagamentos realizados</p>
+                    <h2 id="quantidadePagamentos">0</h2>
+                    <small>Lançamentos de pagamento no período</small>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="secao">
+            <h2>Produção e vendas</h2>
+
+            <div class="grid">
+
+                <div class="card">
+                    <p>Pacotes vendidos</p>
+                    <h2 id="pacotesVendidos">0</h2>
+                    <small>Pacotes comercializados</small>
+                </div>
+
+                <div class="card">
+                    <p>Paçocas vendidas</p>
+                    <h2 id="pacocasVendidas">0</h2>
+                    <small>Unidades comercializadas</small>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+</div>
+
+<script>
+
+    const moeda = valor => {
+        return Number(valor || 0).toLocaleString("pt-BR", {
+            style: "currency",
+            currency: "BRL"
+        });
+    };
+
+    function formatarData(data) {
+        const ano = data.getFullYear();
+        const mes = String(data.getMonth() + 1).padStart(2, "0");
+        const dia = String(data.getDate()).padStart(2, "0");
+
+        return `${ano}-${mes}-${dia}`;
+    }
+
+    function definirPeriodo(inicio, fim) {
+        document.getElementById("inicio").value = formatarData(inicio);
+        document.getElementById("fim").value = formatarData(fim);
+
+        buscarRelatorio();
+    }
+
+    function periodoHoje() {
+        const hoje = new Date();
+        definirPeriodo(hoje, hoje);
+    }
+
+    function periodo7Dias() {
+        const fim = new Date();
+        const inicio = new Date();
+
+        inicio.setDate(inicio.getDate() - 6);
+
+        definirPeriodo(inicio, fim);
+    }
+
+    function periodoMes() {
+        const hoje = new Date();
+
+        const inicio = new Date(
+            hoje.getFullYear(),
+            hoje.getMonth(),
+            1
+        );
+
+        definirPeriodo(inicio, hoje);
+    }
+
+    async function buscarRelatorio() {
+
+        const inicio = document.getElementById("inicio").value;
+        const fim = document.getElementById("fim").value;
+        const mensagem = document.getElementById("mensagem");
+
+        if (!inicio || !fim) {
+            mensagem.textContent = "Selecione as duas datas.";
+            mensagem.className = "mensagem erro";
+            return;
+        }
+
+        if (inicio > fim) {
+            mensagem.textContent = "A data inicial não pode ser posterior à data final.";
+            mensagem.className = "mensagem erro";
+            return;
+        }
+
+        mensagem.textContent = "Carregando relatório...";
+        mensagem.className = "mensagem";
+
+        try {
+
+            const resposta = await fetch(
+                `/api/relatorios?inicio=${inicio}&fim=${fim}`
+            );
+
+            if (!resposta.ok) {
+                throw new Error("Não foi possível gerar o relatório.");
+            }
+
+            const dados = await resposta.json();
+
+            document.getElementById("faturamento").textContent =
+                moeda(dados.faturamento);
+
+            document.getElementById("lucroBruto").textContent =
+                moeda(dados.lucroBruto);
+
+            document.getElementById("lucroLiquido").textContent =
+                moeda(dados.lucroLiquido);
+
+            document.getElementById("custoProducao").textContent =
+                moeda(dados.custoProducao);
+
+            document.getElementById("despesas").textContent =
+                moeda(dados.despesas);
+
+            document.getElementById("totalRecebido").textContent =
+                moeda(dados.totalRecebido);
+
+            document.getElementById("totalAReceber").textContent =
+                moeda(dados.totalAReceber);
+
+            document.getElementById("quantidadeVendas").textContent =
+                dados.quantidadeVendas ?? 0;
+
+            document.getElementById("quantidadePagamentos").textContent =
+                dados.quantidadePagamentos ?? 0;
+
+            document.getElementById("pacotesVendidos").textContent =
+                dados.pacotesVendidos ?? 0;
+
+            document.getElementById("pacocasVendidas").textContent =
+                dados.pacocasVendidas ?? 0;
+
+            mensagem.textContent = "";
+            mensagem.className = "mensagem mensagem-com-mascote";
+
+            const mascoteSucesso = document.createElement("img");
+            mascoteSucesso.src = "/images/mascote-comemorando.png";
+            mascoteSucesso.alt = "Paçoquinha comemorando";
+            mascoteSucesso.className = "mascot-report-art";
+            mensagem.appendChild(mascoteSucesso);
+            mensagem.appendChild(document.createTextNode(
+                `Relatório de ${inicio.split("-").reverse().join("/")} até ${fim.split("-").reverse().join("/")}.`
+            ));
+
+        } catch (erro) {
+
+            console.error(erro);
+
+            mensagem.textContent = "";
+            mensagem.className = "mensagem erro mensagem-com-mascote";
+
+            const mascoteErro = document.createElement("img");
+            mascoteErro.src = "/images/mascote-triste.png";
+            mascoteErro.alt = "Paçoquinha triste";
+            mascoteErro.className = "mascot-report-art";
+            mensagem.appendChild(mascoteErro);
+            mensagem.appendChild(document.createTextNode(
+                "Erro ao carregar o relatório. Verifique se o servidor está funcionando."
+            ));
+        }
+    }
+
+    // Abre automaticamente o relatório do mês atual.
+    periodoMes();
+
+</script>
+
+</body>
+</html>

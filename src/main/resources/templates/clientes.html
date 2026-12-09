@@ -1,0 +1,905 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes | Paçoca Manager</title>
+  <link rel="icon" type="image/png" th:href="@{/images/favicon.png}">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+      background: var(--pm-bg-main);
+      color: var(--pm-text);
+      min-height: 100vh;
+    }
+
+    .container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 35px;
+      animation: entradaPagina .35s ease;
+    }
+
+    @keyframes entradaPagina {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h1 {
+      font-size: 28px;
+      letter-spacing: -.6px;
+    }
+
+    .topbar h1 span {
+      color: var(--pm-primary);
+    }
+
+    .topbar p {
+      color: var(--pm-text-secondary);
+      font-size: 15px;
+      margin-top: 7px;
+    }
+
+    .back-link {
+      color: var(--pm-primary);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 10px 14px;
+      border: 1px solid var(--pm-border);
+      border-radius: 8px;
+      transition: .2s;
+    }
+
+    .back-link:hover {
+      background: var(--pm-bg-hover);
+      border-color: var(--pm-primary-dark);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: var(--pm-bg-card);
+      border: 1px solid var(--pm-border);
+      border-radius: 14px;
+      padding: 23px;
+      box-shadow: var(--pm-shadow);
+      transition: .2s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--pm-primary-dark);
+      transform: translateY(-2px);
+    }
+
+    .stat-card span {
+      color: var(--pm-text-secondary);
+      font-size: 14px;
+    }
+
+    .stat-card h2 {
+      color: var(--pm-primary);
+      font-size: 29px;
+      margin-top: 12px;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--pm-bg-card);
+      border: 1px solid var(--pm-border);
+      border-radius: 14px;
+      padding: 24px;
+      min-width: 0;
+      box-shadow: var(--pm-shadow);
+    }
+
+    .panel h3 {
+      font-size: 18px;
+      margin-bottom: 20px;
+      letter-spacing: -.2px;
+    }
+
+    .panel-description {
+      color: var(--pm-text-muted);
+      font-size: 14px;
+      margin-top: -12px;
+      margin-bottom: 22px;
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      color: var(--pm-text-secondary);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      background: #111111;
+      border: 1px solid var(--pm-border-light);
+      border-radius: 8px;
+      padding: 12px 13px;
+      color: var(--pm-text);
+      outline: none;
+      font-size: 15px;
+      transition: .2s;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: var(--pm-primary);
+      box-shadow: 0 0 0 3px rgba(245, 200, 76, .10);
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--pm-text-muted);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--pm-primary);
+      color: #171717;
+      width: 100%;
+      box-shadow: 0 4px 14px rgba(245, 200, 76, .10);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--pm-primary-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #303030;
+      color: white;
+      width: 100%;
+    }
+
+    .btn-secondary:hover {
+      background: #414141;
+    }
+
+    .btn-edit {
+      background: rgba(245, 200, 76, .12);
+      color: var(--pm-primary);
+      border: 1px solid rgba(245, 200, 76, .18);
+    }
+
+    .btn-edit:hover {
+      background: rgba(245, 200, 76, .22);
+    }
+
+    .btn-disable {
+      background: rgba(248, 113, 113, .12);
+      color: var(--pm-danger);
+      border: 1px solid rgba(248, 113, 113, .18);
+    }
+
+    .btn-disable:hover {
+      background: rgba(248, 113, 113, .22);
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .actions button {
+      font-size: 13px;
+      padding: 8px 11px;
+    }
+
+    .search-box {
+      margin-bottom: 18px;
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 550px;
+    }
+
+    th {
+      color: var(--pm-text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 14px 10px;
+      border-bottom: 1px solid var(--pm-border);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+
+    td {
+      padding: 15px 10px;
+      border-bottom: 1px solid var(--pm-border);
+      font-size: 14px;
+      color: var(--pm-text-secondary);
+    }
+
+    td:first-child {
+      color: white;
+      font-weight: 600;
+    }
+
+    tbody tr {
+      transition: background .2s;
+    }
+
+    tbody tr:hover {
+      background: rgba(245, 200, 76, .035);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 35px 10px;
+      color: var(--pm-text-muted);
+      font-size: 14px;
+    }
+
+    .message {
+      display: none;
+      padding: 13px 15px;
+      border-radius: 9px;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+
+    .message.success {
+      display: block;
+      background: rgba(74, 222, 128, .10);
+      color: var(--pm-success);
+      border: 1px solid rgba(74, 222, 128, .25);
+    }
+
+    .message.error {
+      display: block;
+      background: rgba(248, 113, 113, .10);
+      color: var(--pm-danger);
+      border: 1px solid rgba(248, 113, 113, .25);
+    }
+
+    @media (max-width: 1000px) {
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 750px) {
+      .container {
+        flex-direction: column;
+      }
+
+      .main {
+        padding: 22px 16px;
+      }
+
+      .topbar h1 {
+        font-size: 24px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+    }
+
+
+    /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+    @media (min-width: 1100px) {
+      .topbar h1 { font-size: 32px !important; }
+      .topbar p { font-size: 15px !important; }
+      .card-label { font-size: 15px !important; }
+      .card-value { font-size: 29px !important; }
+      .card-description { font-size: 15px !important; }
+      .panel h2 { font-size: 20px !important; }
+      .panel-subtitle { font-size: 15px !important; }
+      .form-group label, label { font-size: 15px !important; }
+      input, select, textarea { font-size: 15px !important; }
+      th { font-size: 14px !important; }
+      td { font-size: 15px !important; }
+    }
+
+  
+        /* Identidade visual: mascotes de estado */
+        .mascot-empty-art {
+            display: block;
+            width: 110px;
+            height: 98px;
+            max-width: 35%;
+            object-fit: contain;
+            margin: 0 auto 8px;
+        }
+        .mascot-empty-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: normal;
+            line-height: 1.45;
+        }
+        .mascot-empty-copy strong {
+            color: #f0c45a;
+            font-size: 14px;
+        }
+        .mascot-empty-copy span {
+            color: #aaa;
+            font-size: 13px;
+        }
+        .mascot-message-art {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 7px;
+        }
+        .mascot-report-art {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @media (max-width: 750px) {
+            .mascot-empty-art { width: 90px; height: 82px; }
+            .mascot-empty-copy strong { font-size: 13px; }
+            .mascot-empty-copy span { font-size: 12px; }
+            .mascot-message-art { width: 30px; height: 30px; }
+        }
+        @media (max-width: 360px) {
+            .mascot-empty-art { width: 78px; height: 72px; }
+        }
+
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <aside th:replace="~{fragments/sidebar :: sidebar('clientes')}"></aside>
+
+  <main class="main">
+
+    <header class="topbar">
+
+      <div>
+        <h1>Gestão de <span>Clientes</span></h1>
+        <p>Cadastre e gerencie os clientes do seu negócio.</p>
+      </div>
+
+      <a href="/" class="back-link">← Voltar ao Dashboard</a>
+
+    </header>
+
+    <section class="stats">
+
+      <div class="stat-card">
+        <span>Clientes cadastrados</span>
+        <h2 id="totalClientes">0</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Clientes ativos</span>
+        <h2 id="clientesAtivos">0</h2>
+      </div>
+
+    </section>
+
+    <div id="message" class="message"></div>
+
+    <section class="content-grid">
+
+      <!-- FORMULÁRIO -->
+
+      <div class="panel">
+
+        <h3 id="formTitle">Cadastrar cliente</h3>
+
+        <p class="panel-description">
+          Preencha os dados para adicionar um cliente.
+        </p>
+
+        <form id="clienteForm">
+
+          <input type="hidden" id="clienteId">
+
+          <div class="form-group">
+
+            <label for="nome">Nome *</label>
+
+            <input
+                    type="text"
+                    id="nome"
+                    maxlength="120"
+                    placeholder="Nome do cliente"
+                    required
+            >
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="telefone">Telefone</label>
+
+            <input
+                    type="text"
+                    id="telefone"
+                    maxlength="20"
+                    placeholder="(00) 00000-0000"
+            >
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="observacoes">Observações</label>
+
+            <textarea
+                    id="observacoes"
+                    placeholder="Informações adicionais..."
+            ></textarea>
+
+          </div>
+
+          <button type="submit" class="btn-primary" id="submitButton">
+            Cadastrar cliente
+          </button>
+
+          <button
+                  type="button"
+                  class="btn-secondary"
+                  id="cancelButton"
+                  style="display:none; margin-top:10px;"
+          >
+            Cancelar edição
+          </button>
+
+        </form>
+
+      </div>
+
+      <!-- LISTAGEM -->
+
+      <div class="panel">
+
+        <h3>Clientes cadastrados</h3>
+
+        <p class="panel-description">
+          Consulte, pesquise e gerencie seus clientes.
+        </p>
+
+        <div class="search-box">
+
+          <input
+                  type="text"
+                  id="searchInput"
+                  placeholder="Pesquisar por nome ou telefone..."
+          >
+
+        </div>
+
+        <div class="table-wrapper">
+
+          <table>
+
+            <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Telefone</th>
+              <th>Ações</th>
+            </tr>
+            </thead>
+
+            <tbody id="clientesTable">
+
+            <tr>
+              <td colspan="3" class="empty">
+                Carregando clientes...
+              </td>
+            </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<script>
+
+  const API = "/api/clientes";
+
+  let clientes = [];
+
+  const form = document.getElementById("clienteForm");
+  const tabela = document.getElementById("clientesTable");
+  const mensagem = document.getElementById("message");
+
+  const campoId = document.getElementById("clienteId");
+  const campoNome = document.getElementById("nome");
+  const campoTelefone = document.getElementById("telefone");
+  const campoObservacoes = document.getElementById("observacoes");
+
+  const botaoSalvar = document.getElementById("submitButton");
+  const botaoCancelar = document.getElementById("cancelButton");
+
+  function mostrarMensagem(texto, tipo) {
+    mensagem.textContent = "";
+    mensagem.className = "message " + tipo;
+
+    if (tipo === "success") {
+      const imagem = document.createElement("img");
+      imagem.src = "/images/mascote-comemorando.png";
+      imagem.alt = "Paçoquinha comemorando";
+      imagem.className = "mascot-message-art";
+      mensagem.appendChild(imagem);
+    }
+
+    mensagem.appendChild(document.createTextNode(texto));
+
+    setTimeout(() => {
+      mensagem.className = "message";
+      mensagem.textContent = "";
+    }, 4000);
+  }
+
+  async function carregarClientes() {
+
+    tabela.innerHTML = `
+            <tr>
+                <td colspan="3" class="empty">Carregando...</td>
+            </tr>
+        `;
+
+    try {
+
+      const resposta = await fetch(API + "/ativos");
+
+      if (!resposta.ok) {
+        throw new Error("Não foi possível carregar os clientes.");
+      }
+
+      clientes = await resposta.json();
+
+      atualizarContadores();
+      renderizarClientes();
+
+    } catch (erro) {
+
+      tabela.innerHTML = `
+                <tr>
+                    <td colspan="3" class="empty">
+                        <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-triste.png" alt="Paçoquinha triste">
+                <strong>Não foi possível carregar os clientes</strong>
+                <span>Tente atualizar a página.</span>
+            </div>
+                    </td>
+                </tr>
+            `;
+
+      mostrarMensagem(erro.message, "error");
+    }
+  }
+
+  function atualizarContadores() {
+
+    document.getElementById("totalClientes").textContent =
+            clientes.length;
+
+    document.getElementById("clientesAtivos").textContent =
+            clientes.filter(cliente => cliente.ativo).length;
+  }
+
+  function renderizarClientes() {
+
+    const pesquisa = document.getElementById("searchInput")
+            .value.toLowerCase().trim();
+
+    const filtrados = clientes.filter(cliente => {
+
+      const nome = (cliente.nome || "").toLowerCase();
+      const telefone = (cliente.telefone || "").toLowerCase();
+
+      return nome.includes(pesquisa) ||
+              telefone.includes(pesquisa);
+    });
+
+    tabela.innerHTML = "";
+
+    if (filtrados.length === 0) {
+
+      tabela.innerHTML = `
+                <tr>
+                    <td colspan="3" class="empty">
+                        <div class="mascot-empty-copy">
+                <img class="mascot-empty-art" src="/images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+                <strong>Nenhum cliente encontrado</strong>
+                <span>Cadastre um cliente ou tente outra pesquisa.</span>
+            </div>
+                    </td>
+                </tr>
+            `;
+
+      return;
+    }
+
+    filtrados.forEach(cliente => {
+
+      const linha = document.createElement("tr");
+
+      const nome = document.createElement("td");
+      nome.textContent = cliente.nome;
+      nome.setAttribute("data-label", "Cliente");
+
+      const telefone = document.createElement("td");
+      telefone.textContent = cliente.telefone || "Não informado";
+      telefone.setAttribute("data-label", "Telefone");
+
+      const acoes = document.createElement("td");
+      const grupo = document.createElement("div");
+
+      grupo.className = "actions";
+
+      const editar = document.createElement("button");
+      editar.className = "btn-edit";
+      editar.textContent = "Editar";
+
+      editar.addEventListener("click", () => {
+        editarCliente(cliente);
+      });
+
+      const desativar = document.createElement("button");
+      desativar.className = "btn-disable";
+      desativar.textContent = "Desativar";
+
+      desativar.addEventListener("click", () => {
+        desativarCliente(cliente);
+      });
+
+      grupo.appendChild(editar);
+      grupo.appendChild(desativar);
+
+      acoes.appendChild(grupo);
+      acoes.setAttribute("data-label", "Ações");
+
+      linha.appendChild(nome);
+      linha.appendChild(telefone);
+      linha.appendChild(acoes);
+
+      tabela.appendChild(linha);
+    });
+  }
+
+  form.addEventListener("submit", async function(evento) {
+
+    evento.preventDefault();
+
+    const id = campoId.value;
+
+    const cliente = {
+      nome: campoNome.value.trim(),
+      telefone: campoTelefone.value.trim(),
+      observacoes: campoObservacoes.value.trim(),
+      ativo: true
+    };
+
+    if (!cliente.nome) {
+      mostrarMensagem("Informe o nome do cliente.", "error");
+      return;
+    }
+
+    const url = id ? API + "/" + id : API;
+    const metodo = id ? "PUT" : "POST";
+
+    botaoSalvar.disabled = true;
+    botaoSalvar.textContent = "Salvando...";
+
+    try {
+
+      const resposta = await fetch(url, {
+        method: metodo,
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(cliente)
+      });
+
+      if (!resposta.ok) {
+        const erro = await resposta.text();
+        throw new Error(erro || "Erro ao salvar cliente.");
+      }
+
+      mostrarMensagem(
+              id ? "Cliente atualizado com sucesso!" :
+                      "Cliente cadastrado com sucesso!",
+              "success"
+      );
+
+      limparFormulario();
+      await carregarClientes();
+
+    } catch (erro) {
+
+      mostrarMensagem(erro.message, "error");
+
+    } finally {
+
+      botaoSalvar.disabled = false;
+
+      botaoSalvar.textContent = campoId.value ?
+              "Salvar alterações" :
+              "Cadastrar cliente";
+    }
+  });
+
+  function editarCliente(cliente) {
+
+    campoId.value = cliente.id;
+    campoNome.value = cliente.nome || "";
+    campoTelefone.value = cliente.telefone || "";
+    campoObservacoes.value = cliente.observacoes || "";
+
+    document.getElementById("formTitle").textContent =
+            "Editar cliente";
+
+    botaoSalvar.textContent = "Salvar alterações";
+    botaoCancelar.style.display = "block";
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
+
+  async function desativarCliente(cliente) {
+
+    const confirmar = confirm(
+            "Deseja realmente desativar " + cliente.nome + "?"
+    );
+
+    if (!confirmar) {
+      return;
+    }
+
+    try {
+
+      const resposta = await fetch(API + "/" + cliente.id, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          nome: cliente.nome,
+          telefone: cliente.telefone,
+          observacoes: cliente.observacoes,
+          ativo: false
+        })
+      });
+
+      if (!resposta.ok) {
+        throw new Error("Não foi possível desativar o cliente.");
+      }
+
+      limparFormulario();
+
+      mostrarMensagem(
+              "Cliente desativado com sucesso!",
+              "success"
+      );
+
+      await carregarClientes();
+
+    } catch (erro) {
+
+      mostrarMensagem(erro.message, "error");
+    }
+  }
+
+  function limparFormulario() {
+
+    form.reset();
+    campoId.value = "";
+
+    document.getElementById("formTitle").textContent =
+            "Cadastrar cliente";
+
+    botaoSalvar.textContent = "Cadastrar cliente";
+    botaoCancelar.style.display = "none";
+  }
+
+  botaoCancelar.addEventListener("click", limparFormulario);
+
+  document.getElementById("searchInput")
+          .addEventListener("input", renderizarClientes);
+
+  carregarClientes();
+
+</script>
+
+</body>
+</html>
