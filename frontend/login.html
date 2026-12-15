@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -179,6 +180,11 @@
             box-shadow: 0 0 0 3px #f5c84c18;
         }
 
+        .field input:read-only {
+            opacity: .75;
+            cursor: not-allowed;
+        }
+
         .password-wrap {
             position: relative;
         }
@@ -322,6 +328,7 @@
             }
         }
     </style>
+
     <link rel="manifest" href="./manifest.webmanifest">
     <meta name="theme-color" content="#111111">
 </head>
@@ -350,10 +357,12 @@
     </section>
 
     <section class="form-panel">
-        <!-- POST é uma proteção adicional: se o JavaScript falhar, a senha não vai para a URL. -->
         <form class="login-form" id="loginForm" method="post" action="./login.html">
-            <h2>Bem-vindo de volta!</h2>
-            <p class="subtitle">Entre com seu e-mail e sua senha para continuar.</p>
+            <h2 id="formTitle">Bem-vindo de volta!</h2>
+
+            <p class="subtitle" id="formSubtitle">
+                Entre com seu e-mail e sua senha para continuar.
+            </p>
 
             <div class="field">
                 <label for="email">E-mail</label>
@@ -367,8 +376,9 @@
                 >
             </div>
 
-            <div class="field">
+            <div class="field" id="passwordField">
                 <label for="password">Senha</label>
+
                 <div class="password-wrap">
                     <input
                             type="password"
@@ -378,7 +388,38 @@
                             autocomplete="current-password"
                             required
                     >
-                    <button type="button" class="toggle-password" id="togglePassword">MOSTRAR</button>
+
+                    <button
+                            type="button"
+                            class="toggle-password"
+                            id="togglePassword"
+                    >
+                        MOSTRAR
+                    </button>
+                </div>
+            </div>
+
+            <div id="recoveryFields" hidden>
+                <div class="field">
+                    <label for="newPassword">Nova senha</label>
+                    <input
+                            type="password"
+                            id="newPassword"
+                            placeholder="Digite sua nova senha"
+                            autocomplete="new-password"
+                            minlength="8"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="confirmPassword">Confirmar nova senha</label>
+                    <input
+                            type="password"
+                            id="confirmPassword"
+                            placeholder="Digite novamente sua nova senha"
+                            autocomplete="new-password"
+                            minlength="8"
+                    >
                 </div>
             </div>
 
@@ -395,8 +436,8 @@
     </section>
 </main>
 
-<!-- URLs precisam permanecer como endereços puros, sem formatação Markdown. -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
     "use strict";
 
@@ -406,9 +447,28 @@
     const loginForm = document.getElementById("loginForm");
     const emailInput = document.getElementById("email");
     const passwordInput = document.getElementById("password");
+    const passwordField = document.getElementById("passwordField");
+    const recoveryFields = document.getElementById("recoveryFields");
+    const newPasswordInput = document.getElementById("newPassword");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
     const submitButton = document.getElementById("submitButton");
     const message = document.getElementById("message");
     const togglePassword = document.getElementById("togglePassword");
+    const formTitle = document.getElementById("formTitle");
+    const formSubtitle = document.getElementById("formSubtitle");
+
+    let recoveryMode =
+        new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery" ||
+        new URLSearchParams(window.location.search).get("type") === "recovery";
+
+    let supabaseClient = null;
+
+    if (window.supabase && typeof window.supabase.createClient === "function") {
+        supabaseClient = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_PUBLISHABLE_KEY
+        );
+    }
 
     function showMessage(text, type) {
         message.textContent = text;
@@ -417,24 +477,84 @@
 
     function setLoading(isLoading) {
         submitButton.disabled = isLoading;
-        submitButton.textContent = isLoading ? "Entrando..." : "Entrar";
+
+        if (isLoading) {
+            submitButton.textContent = recoveryMode ? "Salvando..." : "Entrando...";
+        } else {
+            submitButton.textContent = recoveryMode ? "Salvar nova senha" : "Entrar";
+        }
+    }
+
+    function activateRecoveryMode(session) {
+        recoveryMode = true;
+
+        passwordField.hidden = true;
+        passwordInput.required = false;
+
+        recoveryFields.hidden = false;
+        newPasswordInput.required = true;
+        confirmPasswordInput.required = true;
+
+        if (session && session.user && session.user.email) {
+            emailInput.value = session.user.email;
+        }
+
+        emailInput.readOnly = true;
+
+        formTitle.textContent = "Criar nova senha";
+        formSubtitle.textContent = "Digite e confirme sua nova senha.";
+        submitButton.textContent = "Salvar nova senha";
+    }
+
+    function restoreLoginMode() {
+        recoveryMode = false;
+
+        passwordField.hidden = false;
+        passwordInput.required = true;
+
+        recoveryFields.hidden = true;
+        newPasswordInput.required = false;
+        confirmPasswordInput.required = false;
+
+        emailInput.readOnly = false;
+
+        passwordInput.value = "";
+        newPasswordInput.value = "";
+        confirmPasswordInput.value = "";
+
+        formTitle.textContent = "Bem-vindo de volta!";
+        formSubtitle.textContent = "Entre com seu e-mail e sua senha para continuar.";
+
+        submitButton.textContent = "Entrar";
     }
 
     togglePassword.addEventListener("click", () => {
         const showing = passwordInput.type === "text";
+
         passwordInput.type = showing ? "password" : "text";
         togglePassword.textContent = showing ? "MOSTRAR" : "OCULTAR";
     });
 
-    // Interrompe o envio HTML padrão. As credenciais são enviadas ao Supabase por HTTPS.
+    if (supabaseClient) {
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === "PASSWORD_RECOVERY") {
+                activateRecoveryMode(session);
+            }
+        });
+    }
+
+    if (recoveryMode) {
+        activateRecoveryMode(null);
+    }
+
     loginForm.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const email = emailInput.value.trim();
-        const password = passwordInput.value;
-
-        if (!window.supabase || typeof window.supabase.createClient !== "function") {
-            showMessage("Não foi possível carregar o serviço de autenticação. Verifique sua conexão e atualize a página.", "error");
+        if (!supabaseClient) {
+            showMessage(
+                "Não foi possível carregar o serviço de autenticação. Verifique sua conexão e atualize a página.",
+                "error"
+            );
             return;
         }
 
@@ -443,12 +563,48 @@
         message.textContent = "";
 
         try {
-            const client = window.supabase.createClient(
-                SUPABASE_URL,
-                SUPABASE_PUBLISHABLE_KEY
-            );
+            if (recoveryMode) {
+                const newPassword = newPasswordInput.value;
+                const confirmPassword = confirmPasswordInput.value;
 
-            const { data, error } = await client.auth.signInWithPassword({
+                if (newPassword.length < 8) {
+                    throw new Error("A nova senha precisa ter pelo menos 8 caracteres.");
+                }
+
+                if (newPassword !== confirmPassword) {
+                    throw new Error("As senhas digitadas não são iguais.");
+                }
+
+                const { error } = await supabaseClient.auth.updateUser({
+                    password: newPassword
+                });
+
+                if (error) {
+                    throw error;
+                }
+
+                const { error: signOutError } =
+                    await supabaseClient.auth.signOut({ scope: "local" });
+
+                if (signOutError) {
+                    console.warn("A senha foi alterada, mas não foi possível encerrar a sessão:", signOutError);
+                }
+
+                restoreLoginMode();
+
+                showMessage(
+                    "Senha alterada com sucesso! Agora entre usando sua nova senha.",
+                    "success"
+                );
+
+                setLoading(false);
+                return;
+            }
+
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
                 email: email,
                 password: password
             });
@@ -470,7 +626,7 @@
         } catch (error) {
             let errorText = error && error.message
                 ? error.message
-                : "Não foi possível entrar.";
+                : "Não foi possível concluir a operação.";
 
             const normalizedError = errorText.toLowerCase();
 
@@ -487,21 +643,15 @@
         }
     });
 
-    // Se já houver sessão válida, segue direto para o Dashboard.
     (async function checkExistingSession() {
         try {
-            if (!window.supabase || typeof window.supabase.createClient !== "function") {
+            if (!supabaseClient || recoveryMode) {
                 return;
             }
 
-            const client = window.supabase.createClient(
-                SUPABASE_URL,
-                SUPABASE_PUBLISHABLE_KEY
-            );
+            const { data, error } = await supabaseClient.auth.getSession();
 
-            const { data, error } = await client.auth.getSession();
-
-            if (!error && data && data.session) {
+            if (!error && data && data.session && !recoveryMode) {
                 window.location.replace("./index.html");
             }
         } catch (error) {
@@ -509,6 +659,7 @@
         }
     })();
 </script>
-    <script src="./js/pwa.js"></script>
+
+<script src="./js/pwa.js"></script>
 </body>
 </html>
