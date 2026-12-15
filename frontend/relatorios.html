@@ -1,0 +1,1415 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Relatórios financeiros do Paçoca Manager.">
+    <meta name="theme-color" content="#111111">
+    <title>Relatórios | Paçoca Manager</title>
+    <link rel="icon" type="image/png" href="./images/favicon.png">
+    <link rel="stylesheet" href="./css/identidade-visual.css">
+
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+        body{background:#111;color:#f5f5f5;min-height:100vh}
+        .layout{display:flex;min-height:100vh}
+        main{flex:1;padding:35px;min-width:0}
+        .header{margin-bottom:30px}.header h1{font-size:28px;margin-bottom:8px}
+        .header p{color:#999}
+        .filtros{background:#1b1b1b;border:1px solid #333;padding:22px;border-radius:12px;display:flex;flex-wrap:wrap;gap:15px;align-items:end;margin-bottom:25px}
+        .campo{display:flex;flex-direction:column;gap:8px}.campo label{color:#aaa;font-size:14px}
+        input{background:#111;border:1px solid #444;color:white;padding:12px;border-radius:7px;outline:none}
+        input:focus{border-color:#d6a83e}
+        button{border:none;padding:12px 20px;border-radius:7px;cursor:pointer;font-weight:bold;background:#d6a83e;color:#171717;transition:.2s}
+        button:hover{background:#f0c75e}
+        button:disabled{opacity:.6;cursor:not-allowed}
+        .atalhos{display:flex;flex-wrap:wrap;gap:8px}
+        .atalhos button{background:#303030;color:#ddd;padding:10px 13px}
+        .atalhos button:hover{background:#414141}
+        .exportacoes{display:flex;flex-wrap:wrap;gap:8px}
+        .exportacoes button{background:#303030;color:#eee;border:1px solid #444;padding:11px 15px}
+        .exportacoes button:hover:not(:disabled){background:#414141;border-color:#d6a83e;color:#f0c75e}
+        .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+        .card{background:#1b1b1b;border:1px solid #333;padding:22px;border-radius:12px;min-width:0}
+        .card p{color:#999;font-size:15px;margin-bottom:14px}
+        .card h2{font-size:25px;color:#e5b94b;overflow-wrap:anywhere}
+        .card small{display:block;color:#777;margin-top:10px}
+        .secao{margin-top:28px}.secao h2{font-size:19px;margin-bottom:15px}
+        .mensagem{color:#999;background:#1b1b1b;border:1px solid #333;padding:18px;border-radius:10px;margin-top:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        .erro{color:#ff7777;border-color:#632b2b}
+        .mascot-report-art{width:38px;height:38px;object-fit:contain;vertical-align:middle;flex:0 0 auto}
+        .sidebar{width:250px;min-width:250px;flex-shrink:0;background:var(--pm-bg-sidebar);padding:28px 18px;border-right:1px solid var(--pm-border);display:flex;flex-direction:column}
+        .sidebar .logo{display:flex;align-items:center;gap:12px;margin-bottom:42px;padding:0 5px}
+        .sidebar .logo-icon{width:48px;height:48px;object-fit:contain;flex-shrink:0}
+        .sidebar .logo h2{color:var(--pm-primary);font-size:18px;font-weight:800;margin:0 0 4px}
+        .sidebar .logo span{color:var(--pm-text-muted);font-size:12px}
+        .sidebar .menu-title{color:var(--pm-text-muted);font-size:12px;font-weight:800;margin:22px 0 12px;padding-left:12px;letter-spacing:1.3px}
+        .sidebar .menu-links{display:flex;flex-direction:column;gap:5px}
+        .sidebar .menu-item{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:9px;color:var(--pm-text-secondary);text-decoration:none;transition:all .2s ease;font-size:14px;font-weight:500;border:1px solid transparent}
+        .sidebar .menu-item span{width:22px;text-align:center;font-size:17px}
+        .sidebar .menu-item:hover{background:#252525;color:var(--pm-primary)}
+        .sidebar .menu-item.active{background:var(--pm-bg-hover);color:var(--pm-primary);border-color:rgba(245,200,76,.12);font-weight:700}
+
+        @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+        @media(max-width:750px){
+            .layout{flex-direction:column}
+            main{padding:20px}
+            .grid{grid-template-columns:1fr}
+            .sidebar{width:100%;min-width:0;padding:14px;border-right:none;border-bottom:1px solid var(--pm-border)}
+            .sidebar .logo{margin-bottom:14px}
+            .sidebar .menu-title{display:none}
+            .sidebar .menu-links{flex-direction:row;overflow-x:auto;gap:5px;padding-bottom:5px;width:100%}
+            .sidebar .menu-item{white-space:nowrap;flex-shrink:0;padding:10px;font-size:13px}
+            .filtros{padding:16px}
+            .campo{width:100%}
+            .campo input{width:100%}
+            .filtros>button{width:100%}
+            .atalhos{width:100%}
+            .atalhos button{flex:1}
+            .exportacoes{width:100%}
+            .exportacoes button{flex:1}
+        }
+
+        @media(min-width:1100px){
+            .header h1{font-size:32px}
+            .header p,.card p,.card small,.campo label{font-size:15px}
+            .card h2{font-size:29px}
+            .sidebar .logo h2{font-size:21px}
+            .sidebar .logo span{font-size:14px}
+            .sidebar .menu-title{font-size:13px}
+            .sidebar .menu-item{font-size:15px}
+            .sidebar .menu-item span{font-size:18px}
+        }
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+
+<body>
+<div class="layout">
+    <aside class="sidebar">
+        <div class="logo">
+            <img src="./images/favicon.png" alt="Paçoca Manager" class="logo-icon">
+            <div>
+                <h2>Paçoca Manager</h2>
+                <span>Gestão do seu negócio</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MENU PRINCIPAL</p>
+
+        <nav class="menu-links">
+            <a href="./index.html" class="menu-item"><span>📊</span> Dashboard</a>
+            <a href="./vendas.html" class="menu-item"><span>🛒</span> Vendas</a>
+            <a href="./clientes.html" class="menu-item"><span>👥</span> Clientes</a>
+            <a href="./pagamentos.html" class="menu-item"><span>💰</span> Pagamentos</a>
+            <a href="./despesas.html" class="menu-item"><span>🧾</span> Despesas</a>
+
+            <p class="menu-title">GERENCIAMENTO</p>
+
+            <a href="./custos.html" class="menu-item"><span>📦</span> Custos de produção</a>
+            <a href="./relatorios.html" class="menu-item active"><span>📈</span> Relatórios</a>
+            <a href="./backup.html" class="menu-item">
+                <span>💾</span> Backup
+            </a>
+            <a href="./historico.html" class="menu-item">
+                <span>🕘</span> Histórico
+            </a>
+                    <a href="./notificacoes.html" class="menu-item">
+                <span>🔔</span> Notificações
+            </a>
+        </nav>
+    </aside>
+
+    <main>
+        <div class="header">
+            <h1>Relatórios financeiros</h1>
+            <p>Acompanhe os resultados do seu negócio por período.</p>
+        </div>
+
+        <section class="filtros">
+            <div class="campo">
+                <label for="inicio">Data inicial</label>
+                <input type="date" id="inicio">
+            </div>
+
+            <div class="campo">
+                <label for="fim">Data final</label>
+                <input type="date" id="fim">
+            </div>
+
+            <button type="button" id="btnGerar">Gerar relatório</button>
+
+            <div class="atalhos">
+                <button type="button" id="btnHoje">Hoje</button>
+                <button type="button" id="btn7Dias">Últimos 7 dias</button>
+                <button type="button" id="btnMes">Mês atual</button>
+                <button type="button" id="btnAno">Ano atual</button>
+            </div>
+
+            <div class="exportacoes">
+                <button type="button" id="btnExportarPDF" disabled>
+                    📄 Exportar PDF
+                </button>
+
+                <button type="button" id="btnExportarWord" disabled>
+                    📝 Exportar Word
+                </button>
+            </div>
+        </section>
+
+        <div id="mensagem" class="mensagem">
+            <img class="mascot-report-art" src="./images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+            Selecione um período para gerar seu relatório.
+        </div>
+
+        <section class="secao">
+            <h2>Resumo financeiro</h2>
+
+            <div class="grid">
+                <div class="card">
+                    <p>Faturamento</p>
+                    <h2 id="faturamento">R$ 0,00</h2>
+                    <small>Total líquido das vendas no período, após descontos</small>
+                </div>
+
+                <div class="card">
+                    <p>Lucro bruto</p>
+                    <h2 id="lucroBruto">R$ 0,00</h2>
+                    <small>Faturamento menos custo de produção</small>
+                </div>
+
+                <div class="card">
+                    <p>Lucro líquido</p>
+                    <h2 id="lucroLiquido">R$ 0,00</h2>
+                    <small>Após descontar despesas operacionais</small>
+                </div>
+
+                <div class="card">
+                    <p>Custo de produção</p>
+                    <h2 id="custoProducao">R$ 0,00</h2>
+                    <small>Custo histórico dos pacotes vendidos</small>
+                </div>
+
+                <div class="card">
+                    <p>Total de despesas</p>
+                    <h2 id="despesas">R$ 0,00</h2>
+                    <small>Despesas operacionais; compra de estoque excluída do lucro</small>
+                </div>
+
+                <div class="card">
+                    <p>Total recebido</p>
+                    <h2 id="totalRecebido">R$ 0,00</h2>
+                    <small>Pagamentos recebidos no período</small>
+                </div>
+
+                <div class="card">
+                    <p>Valores a receber</p>
+                    <h2 id="totalAReceber">R$ 0,00</h2>
+                    <small>Saldo das vendas do período de clientes ativos na data final selecionada</small>
+                </div>
+
+                <div class="card">
+                    <p>Quantidade de vendas</p>
+                    <h2 id="quantidadeVendas">0</h2>
+                    <small>Vendas registradas no período</small>
+                </div>
+
+                <div class="card">
+                    <p>Pagamentos realizados</p>
+                    <h2 id="quantidadePagamentos">0</h2>
+                    <small>Lançamentos recebidos no período</small>
+                </div>
+            </div>
+        </section>
+
+        <section class="secao">
+            <h2>Produção e vendas</h2>
+
+            <div class="grid">
+                <div class="card">
+                    <p>Pacotes vendidos</p>
+                    <h2 id="pacotesVendidos">0</h2>
+                    <small>Pacotes comercializados</small>
+                </div>
+
+                <div class="card">
+                    <p>Paçocas vendidas</p>
+                    <h2 id="pacocasVendidas">0</h2>
+                    <small>Unidades comercializadas</small>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- Bibliotecas de exportação -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    'use strict';
+
+    const SUPABASE_URL = 'https://szsogsjfcyjlfdvfwvad.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc';
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_PUBLISHABLE_KEY
+    );
+
+    const $ = id => document.getElementById(id);
+
+    let dadosRelatorioAtual = null;
+
+    const moeda = valor => Number(valor || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+    });
+
+    function dataISO(data) {
+        return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatarDataBR(data) {
+        if (!data) return '—';
+
+        const valor = new Date(data);
+
+        if (Number.isNaN(valor.getTime())) return '—';
+
+        return valor.toLocaleString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+    }
+
+    function formatarDataSimples(data) {
+        if (!data) return '—';
+
+        const partes = String(data).split('T')[0].split('-');
+
+        if (partes.length !== 3) return '—';
+
+        return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function nomeArquivoPeriodo(tipo) {
+        const inicio = $('inicio').value;
+        const fim = $('fim').value;
+
+        return `pacoca-manager-${tipo}-${inicio}-a-${fim}`;
+    }
+
+    function mostrarMensagem(texto, tipo = 'info', mascote = 'pensativa') {
+        const elemento = $('mensagem');
+
+        elemento.className = tipo === 'error'
+            ? 'mensagem erro'
+            : 'mensagem';
+
+        elemento.replaceChildren();
+
+        const imagem = document.createElement('img');
+
+        imagem.className = 'mascot-report-art';
+        imagem.src = `./images/mascote-${mascote}.png`;
+
+        imagem.alt = mascote === 'triste'
+            ? 'Paçoquinha triste'
+            : mascote === 'comemorando'
+                ? 'Paçoquinha comemorando'
+                : 'Paçoquinha pensativa';
+
+        elemento.append(imagem, document.createTextNode(texto));
+    }
+
+    function inicioDoDia(valor) {
+        return `${valor}T00:00:00`;
+    }
+
+    function inicioDiaSeguinte(valor) {
+        const [ano, mes, dia] = valor.split('-').map(Number);
+        const data = new Date(ano, mes - 1, dia);
+
+        data.setDate(data.getDate() + 1);
+
+        return inicioDoDia(dataISO(data));
+    }
+
+    async function buscarTodas(criarConsulta) {
+        const resultados = [];
+        const tamanhoPagina = 1000;
+
+        for (let inicio = 0; ; inicio += tamanhoPagina) {
+            const { data, error } = await criarConsulta()
+                .range(inicio, inicio + tamanhoPagina - 1);
+
+            if (error) throw error;
+
+            const pagina = data || [];
+
+            resultados.push(...pagina);
+
+            if (pagina.length < tamanhoPagina) break;
+        }
+
+        return resultados;
+    }
+
+    function definirPeriodo(inicio, fim) {
+        $('inicio').value = dataISO(inicio);
+        $('fim').value = dataISO(fim);
+
+        buscarRelatorio();
+    }
+
+    function periodoHoje() {
+        const hoje = new Date();
+        definirPeriodo(hoje, hoje);
+    }
+
+    function periodo7Dias() {
+        const fim = new Date();
+        const inicio = new Date();
+
+        inicio.setDate(inicio.getDate() - 6);
+
+        definirPeriodo(inicio, fim);
+    }
+
+    function periodoMes() {
+        const hoje = new Date();
+
+        definirPeriodo(
+            new Date(hoje.getFullYear(), hoje.getMonth(), 1),
+            hoje
+        );
+    }
+
+    function periodoAno() {
+        const hoje = new Date();
+
+        definirPeriodo(
+            new Date(hoje.getFullYear(), 0, 1),
+            hoje
+        );
+    }
+
+    async function buscarPagamentosDasVendas(vendasPeriodo, limiteFim) {
+        if (!vendasPeriodo.length) return [];
+
+        const ids = vendasPeriodo.map(venda => venda.id);
+        const todosPagamentos = [];
+
+        for (let inicio = 0; inicio < ids.length; inicio += 100) {
+            const grupoIds = ids.slice(inicio, inicio + 100);
+
+            const pagamentosGrupo = await buscarTodas(() =>
+                supabaseClient
+                    .from('pagamentos')
+                    .select('id, venda_id, valor_pago, data_pagamento')
+                    .in('venda_id', grupoIds)
+                    .lt('data_pagamento', limiteFim)
+                    .order('data_pagamento', { ascending: true })
+            );
+
+            todosPagamentos.push(...pagamentosGrupo);
+        }
+
+        return todosPagamentos;
+    }
+
+    function atualizarBotoesExportacao(estado) {
+        $('btnExportarPDF').disabled = !estado;
+        $('btnExportarWord').disabled = !estado;
+    }
+
+    function atualizarIndicadores(dados) {
+        $('faturamento').textContent = moeda(dados.faturamento);
+        $('lucroBruto').textContent = moeda(dados.lucroBruto);
+        $('lucroLiquido').textContent = moeda(dados.lucroLiquido);
+        $('custoProducao').textContent = moeda(dados.custoProducao);
+        $('despesas').textContent = moeda(dados.despesasOperacionais);
+        $('totalRecebido').textContent = moeda(dados.totalRecebido);
+        $('totalAReceber').textContent = moeda(dados.totalAReceber);
+
+        $('quantidadeVendas').textContent = dados.vendasPeriodo.length;
+        $('quantidadePagamentos').textContent = dados.pagamentosPeriodo.length;
+
+        $('pacotesVendidos').textContent = dados.pacotesVendidos;
+        $('pacocasVendidas').textContent = dados.pacocasVendidas;
+    }
+
+    async function buscarRelatorio() {
+        const inicio = $('inicio').value;
+        const fim = $('fim').value;
+
+        if (!inicio || !fim) {
+            mostrarMensagem('Selecione as duas datas.', 'error', 'triste');
+            return;
+        }
+
+        if (inicio > fim) {
+            mostrarMensagem(
+                'A data inicial não pode ser posterior à data final.',
+                'error',
+                'triste'
+            );
+
+            return;
+        }
+
+        const botao = $('btnGerar');
+
+        botao.disabled = true;
+        botao.textContent = 'Gerando...';
+
+        atualizarBotoesExportacao(false);
+        dadosRelatorioAtual = null;
+
+        mostrarMensagem(
+            'Consultando suas informações financeiras...',
+            'info',
+            'pensativa'
+        );
+
+        try {
+            const limiteFim = inicioDiaSeguinte(fim);
+
+            const [
+                vendasPeriodo,
+                pagamentosVendasPeriodo,
+                despesasPeriodo,
+                pagamentosSaldosPeriodo,
+                clientes
+            ] = await Promise.all([
+                buscarTodas(() =>
+                    supabaseClient
+                        .from('vendas')
+                        .select(`
+                            id,
+                            cliente_id,
+                            quantidade_pacotes,
+                            unidades_por_pacote,
+                            quantidade_pacocas,
+                            custo_total,
+                            valor_total,
+                            valor_desconto,
+                            data_venda
+                        `)
+                        .gte('data_venda', inicioDoDia(inicio))
+                        .lt('data_venda', limiteFim)
+                        .order('data_venda', { ascending: true })
+                ),
+
+                buscarTodas(() =>
+                    supabaseClient
+                        .from('pagamentos')
+                        .select('id, venda_id, valor_pago, data_pagamento')
+                        .gte('data_pagamento', inicioDoDia(inicio))
+                        .lt('data_pagamento', limiteFim)
+                        .order('data_pagamento', { ascending: true })
+                ),
+
+                buscarTodas(() =>
+                    supabaseClient
+                        .from('despesas')
+                        .select('id, descricao, categoria, valor, data_despesa, observacoes')
+                        .gte('data_despesa', inicioDoDia(inicio))
+                        .lt('data_despesa', limiteFim)
+                        .order('data_despesa', { ascending: true })
+                ),
+
+                buscarTodas(() =>
+                    supabaseClient
+                        .from('pagamentos_saldos_iniciais')
+                        .select('id, saldo_inicial_id, valor_pago, data_pagamento')
+                        .gte('data_pagamento', inicioDoDia(inicio))
+                        .lt('data_pagamento', limiteFim)
+                        .order('data_pagamento', { ascending: true })
+                ),
+
+                buscarTodas(() =>
+                    supabaseClient
+                        .from('clientes')
+                        .select('id, nome, ativo')
+                )
+            ]);
+
+            const pagamentosDasVendasAteFim =
+                await buscarPagamentosDasVendas(vendasPeriodo, limiteFim);
+
+            const faturamento = vendasPeriodo.reduce(
+                (total, venda) =>
+                    total + Number(venda.valor_total || 0),
+                0
+            );
+
+            const custoProducao = vendasPeriodo.reduce(
+                (total, venda) =>
+                    total + Number(venda.custo_total || 0),
+                0
+            );
+
+            const lucroBruto = faturamento - custoProducao;
+
+            const despesasOperacionais = despesasPeriodo
+                .filter(despesa =>
+                    String(despesa.categoria || '')
+                        .trim()
+                        .toLocaleLowerCase('pt-BR') !== 'compra de estoque'
+                )
+                .reduce(
+                    (total, despesa) =>
+                        total + Number(despesa.valor || 0),
+                    0
+                );
+
+            const lucroLiquido = lucroBruto - despesasOperacionais;
+
+            const pagamentosPeriodo = [
+                ...pagamentosVendasPeriodo,
+                ...pagamentosSaldosPeriodo
+            ];
+
+            const totalRecebido = pagamentosPeriodo.reduce(
+                (total, pagamento) =>
+                    total + Number(pagamento.valor_pago || 0),
+                0
+            );
+
+            const clientesAtivos = new Set(
+                clientes
+                    .filter(cliente => cliente.ativo !== false)
+                    .map(cliente => cliente.id)
+            );
+
+            const clientesPorId = new Map(
+                clientes.map(cliente => [
+                    String(cliente.id),
+                    cliente.nome
+                ])
+            );
+
+            const pagamentosPorVenda = new Map();
+
+            pagamentosDasVendasAteFim.forEach(pagamento => {
+                const totalAtual =
+                    pagamentosPorVenda.get(pagamento.venda_id) || 0;
+
+                pagamentosPorVenda.set(
+                    pagamento.venda_id,
+                    totalAtual + Number(pagamento.valor_pago || 0)
+                );
+            });
+
+            const totalAReceber = vendasPeriodo
+                .filter(venda =>
+                    clientesAtivos.has(venda.cliente_id)
+                )
+                .reduce((total, venda) => {
+                    const valorVenda = Number(venda.valor_total || 0);
+
+                    const valorRecebido =
+                        pagamentosPorVenda.get(venda.id) || 0;
+
+                    const restante = Math.max(
+                        0,
+                        valorVenda - valorRecebido
+                    );
+
+                    return total + restante;
+                }, 0);
+
+            const pacotesVendidos = vendasPeriodo.reduce(
+                (total, venda) =>
+                    total + Number(venda.quantidade_pacotes || 0),
+                0
+            );
+
+            const pacocasVendidas = vendasPeriodo.reduce(
+                (total, venda) =>
+                    total +
+                    Number(venda.quantidade_pacotes || 0) *
+                    Number(venda.unidades_por_pacote || 0),
+                0
+            );
+
+            const dados = {
+                inicio,
+                fim,
+                vendasPeriodo,
+                pagamentosVendasPeriodo,
+                despesasPeriodo,
+                pagamentosSaldosPeriodo,
+                pagamentosPeriodo,
+                pagamentosDasVendasAteFim,
+                clientes,
+                clientesPorId,
+                faturamento,
+                custoProducao,
+                lucroBruto,
+                despesasOperacionais,
+                lucroLiquido,
+                totalRecebido,
+                totalAReceber,
+                pacotesVendidos,
+                pacocasVendidas
+            };
+
+            dadosRelatorioAtual = dados;
+
+            atualizarIndicadores(dados);
+            atualizarBotoesExportacao(true);
+
+            mostrarMensagem(
+                `Relatório de ${formatarDataSimples(inicio)} até ${formatarDataSimples(fim)} gerado com sucesso.`,
+                'success',
+                'comemorando'
+            );
+
+        } catch (erro) {
+            console.error('Erro ao gerar relatório:', erro);
+
+            atualizarBotoesExportacao(false);
+
+            mostrarMensagem(
+                `Não foi possível gerar o relatório: ${erro.message || 'verifique a conexão e as permissões do Supabase.'}`,
+                'error',
+                'triste'
+            );
+
+        } finally {
+            botao.disabled = false;
+            botao.textContent = 'Gerar relatório';
+        }
+    }
+
+    /* ============================
+       EXPORTAÇÃO PARA WORD (.DOCX)
+    ============================ */
+
+    async function exportarWord() {
+        const dados = dadosRelatorioAtual;
+
+        if (!dados) {
+            mostrarMensagem(
+                'Gere um relatório antes de exportar.',
+                'error',
+                'triste'
+            );
+            return;
+        }
+
+        if (!window.docx) {
+            mostrarMensagem(
+                'A biblioteca do Word não foi carregada. Verifique sua conexão.',
+                'error',
+                'triste'
+            );
+            return;
+        }
+
+        const botao = $('btnExportarWord');
+
+        botao.disabled = true;
+        botao.textContent = 'Gerando Word...';
+
+        try {
+            const {
+                Document,
+                Packer,
+                Paragraph,
+                TextRun,
+                Table,
+                TableRow,
+                TableCell,
+                AlignmentType,
+                HeadingLevel,
+                WidthType,
+                BorderStyle,
+                ShadingType
+            } = window.docx;
+
+            const bordas = {
+                top: { style: BorderStyle.SINGLE, size: 1, color: 'D9D9D9' },
+                bottom: { style: BorderStyle.SINGLE, size: 1, color: 'D9D9D9' },
+                left: { style: BorderStyle.SINGLE, size: 1, color: 'D9D9D9' },
+                right: { style: BorderStyle.SINGLE, size: 1, color: 'D9D9D9' }
+            };
+
+            function paragrafo(texto, opcoes = {}) {
+                return new Paragraph({
+                    alignment: opcoes.alignment || AlignmentType.LEFT,
+                    spacing: {
+                        before: opcoes.before || 0,
+                        after: opcoes.after ?? 100
+                    },
+                    children: [
+                        new TextRun({
+                            text: String(texto ?? ''),
+                            bold: Boolean(opcoes.bold),
+                            color: opcoes.color || '222222',
+                            size: opcoes.size || 20,
+                            font: 'Arial'
+                        })
+                    ]
+                });
+            }
+
+            function criarCelula(texto, cabecalho = false) {
+                return new TableCell({
+                    borders: bordas,
+                    shading: cabecalho
+                        ? {
+                            type: ShadingType.CLEAR,
+                            fill: '2D281D'
+                        }
+                        : undefined,
+                    margins: {
+                        top: 90,
+                        bottom: 90,
+                        left: 100,
+                        right: 100
+                    },
+                    children: [
+                        new Paragraph({
+                            alignment: AlignmentType.LEFT,
+                            children: [
+                                new TextRun({
+                                    text: String(texto ?? ''),
+                                    bold: cabecalho,
+                                    color: cabecalho ? 'F0C75E' : '222222',
+                                    size: cabecalho ? 18 : 17,
+                                    font: 'Arial'
+                                })
+                            ]
+                        })
+                    ]
+                });
+            }
+
+            function criarTabela(cabecalhos, linhas) {
+                const linhasTabela = [
+                    new TableRow({
+                        tableHeader: true,
+                        children: cabecalhos.map(texto =>
+                            criarCelula(texto, true)
+                        )
+                    })
+                ];
+
+                if (linhas.length) {
+                    linhas.forEach(linha => {
+                        linhasTabela.push(
+                            new TableRow({
+                                children: linha.map(texto =>
+                                    criarCelula(texto, false)
+                                )
+                            })
+                        );
+                    });
+                } else {
+                    linhasTabela.push(
+                        new TableRow({
+                            children: [
+                                criarCelula('Nenhum registro encontrado no período.')
+                            ]
+                        })
+                    );
+                }
+
+                return new Table({
+                    width: {
+                        size: 100,
+                        type: WidthType.PERCENTAGE
+                    },
+                    borders: bordas,
+                    rows: linhasTabela
+                });
+            }
+
+            function tituloSecao(texto) {
+                return new Paragraph({
+                    heading: HeadingLevel.HEADING_2,
+                    spacing: {
+                        before: 300,
+                        after: 140
+                    },
+                    children: [
+                        new TextRun({
+                            text: texto,
+                            bold: true,
+                            color: '8A6418',
+                            size: 26,
+                            font: 'Arial'
+                        })
+                    ]
+                });
+            }
+
+            const resumo = [
+                ['Faturamento', moeda(dados.faturamento)],
+                ['Custo de produção', moeda(dados.custoProducao)],
+                ['Lucro bruto', moeda(dados.lucroBruto)],
+                ['Despesas operacionais', moeda(dados.despesasOperacionais)],
+                ['Lucro líquido', moeda(dados.lucroLiquido)],
+                ['Total recebido', moeda(dados.totalRecebido)],
+                ['Valores a receber', moeda(dados.totalAReceber)],
+                ['Quantidade de vendas', String(dados.vendasPeriodo.length)],
+                ['Pacotes vendidos', String(dados.pacotesVendidos)],
+                ['Paçocas vendidas', String(dados.pacocasVendidas)],
+                ['Pagamentos realizados', String(dados.pagamentosPeriodo.length)]
+            ];
+
+            const linhasVendas = dados.vendasPeriodo.map(venda => {
+                const nomeCliente =
+                    dados.clientesPorId.get(String(venda.cliente_id)) ||
+                    'Cliente não identificado';
+
+                const valorLiquido = Number(venda.valor_total || 0);
+                const desconto = Number(venda.valor_desconto || 0);
+                const custo = Number(venda.custo_total || 0);
+
+                return [
+                    formatarDataSimples(venda.data_venda),
+                    nomeCliente,
+                    String(venda.quantidade_pacotes || 0),
+                    moeda(valorLiquido + desconto),
+                    moeda(desconto),
+                    moeda(valorLiquido),
+                    moeda(custo)
+                ];
+            });
+
+            const linhasPagamentos = [
+                ...dados.pagamentosVendasPeriodo.map(pagamento => [
+                    formatarDataSimples(pagamento.data_pagamento),
+                    'Pagamento de venda',
+                    String(pagamento.venda_id || '—'),
+                    moeda(pagamento.valor_pago)
+                ]),
+
+                ...dados.pagamentosSaldosPeriodo.map(pagamento => [
+                    formatarDataSimples(pagamento.data_pagamento),
+                    'Pagamento de saldo inicial',
+                    String(pagamento.saldo_inicial_id || '—'),
+                    moeda(pagamento.valor_pago)
+                ])
+            ];
+
+            linhasPagamentos.sort((a, b) =>
+                a[0].localeCompare(b[0])
+            );
+
+            const linhasDespesas = dados.despesasPeriodo.map(despesa => [
+                formatarDataSimples(despesa.data_despesa),
+                despesa.descricao || '—',
+                despesa.categoria || '—',
+                moeda(despesa.valor),
+                despesa.observacoes || '—'
+            ]);
+
+            const documento = new Document({
+                creator: 'Paçoca Manager',
+                title: 'Relatório financeiro',
+                subject: 'Relatório financeiro do Paçoca Manager',
+                description: 'Relatório financeiro gerado pelo Paçoca Manager.',
+                sections: [
+                    {
+                        properties: {
+                            page: {
+                                margin: {
+                                    top: 900,
+                                    bottom: 900,
+                                    left: 850,
+                                    right: 850
+                                }
+                            }
+                        },
+                        children: [
+                            new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { after: 100 },
+                                children: [
+                                    new TextRun({
+                                        text: 'PAÇOCA MANAGER',
+                                        bold: true,
+                                        color: 'A77B20',
+                                        size: 36,
+                                        font: 'Arial'
+                                    })
+                                ]
+                            }),
+
+                            new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: { after: 250 },
+                                children: [
+                                    new TextRun({
+                                        text: 'RELATÓRIO FINANCEIRO',
+                                        bold: true,
+                                        color: '333333',
+                                        size: 28,
+                                        font: 'Arial'
+                                    })
+                                ]
+                            }),
+
+                            paragrafo(
+                                `Período: ${formatarDataSimples(dados.inicio)} até ${formatarDataSimples(dados.fim)}`,
+                                { alignment: AlignmentType.CENTER, size: 20, after: 80 }
+                            ),
+
+                            paragrafo(
+                                `Documento gerado em: ${new Date().toLocaleString('pt-BR')}`,
+                                { alignment: AlignmentType.CENTER, size: 17, color: '777777', after: 300 }
+                            ),
+
+                            tituloSecao('Resumo financeiro'),
+
+                            criarTabela(
+                                ['Indicador', 'Resultado'],
+                                resumo
+                            ),
+
+                            tituloSecao('Vendas do período'),
+
+                            criarTabela(
+                                [
+                                    'Data',
+                                    'Cliente',
+                                    'Pacotes',
+                                    'Valor bruto',
+                                    'Desconto',
+                                    'Valor líquido',
+                                    'Custo'
+                                ],
+                                linhasVendas
+                            ),
+
+                            tituloSecao('Pagamentos recebidos'),
+
+                            criarTabela(
+                                [
+                                    'Data',
+                                    'Tipo',
+                                    'Identificação',
+                                    'Valor recebido'
+                                ],
+                                linhasPagamentos
+                            ),
+
+                            tituloSecao('Despesas do período'),
+
+                            criarTabela(
+                                [
+                                    'Data',
+                                    'Descrição',
+                                    'Categoria',
+                                    'Valor',
+                                    'Observações'
+                                ],
+                                linhasDespesas
+                            ),
+
+                            new Paragraph({
+                                alignment: AlignmentType.CENTER,
+                                spacing: {
+                                    before: 400,
+                                    after: 100
+                                },
+                                children: [
+                                    new TextRun({
+                                        text: 'Paçoca Manager — Gestão do seu negócio',
+                                        color: '888888',
+                                        size: 16,
+                                        font: 'Arial'
+                                    })
+                                ]
+                            })
+                        ]
+                    }
+                ]
+            });
+
+            const arquivo = await Packer.toBlob(documento);
+
+            const url = URL.createObjectURL(arquivo);
+            const link = document.createElement('a');
+
+            link.href = url;
+            link.download = `${nomeArquivoPeriodo('word')}.docx`;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            mostrarMensagem(
+                'Documento Word exportado com sucesso!',
+                'success',
+                'comemorando'
+            );
+
+        } catch (erro) {
+            console.error('Erro ao exportar Word:', erro);
+
+            mostrarMensagem(
+                `Não foi possível exportar o Word: ${erro.message || 'erro desconhecido.'}`,
+                'error',
+                'triste'
+            );
+
+        } finally {
+            botao.disabled = false;
+            botao.textContent = '📝 Exportar Word';
+        }
+    }
+
+    /* ============================
+       EXPORTAÇÃO PARA PDF
+    ============================ */
+
+    function exportarPDF() {
+        const dados = dadosRelatorioAtual;
+
+        if (!dados) {
+            mostrarMensagem(
+                'Gere um relatório antes de exportar.',
+                'error',
+                'triste'
+            );
+            return;
+        }
+
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+            mostrarMensagem(
+                'A biblioteca de PDF não foi carregada. Verifique sua conexão.',
+                'error',
+                'triste'
+            );
+            return;
+        }
+
+        try {
+            const { jsPDF } = window.jspdf;
+
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'mm',
+                format: 'a4'
+            });
+
+            if (typeof pdf.autoTable !== 'function') {
+                throw new Error('O recurso de tabelas do PDF não foi carregado.');
+            }
+
+            const larguraPagina =
+                pdf.internal.pageSize.getWidth();
+
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(19);
+            pdf.text('PAÇOCA MANAGER', 14, 18);
+
+            pdf.setFontSize(14);
+            pdf.text('Relatorio financeiro', 14, 28);
+
+            pdf.setFont('helvetica', 'normal');
+            pdf.setFontSize(10);
+
+            pdf.text(
+                `Periodo: ${formatarDataSimples(dados.inicio)} ate ${formatarDataSimples(dados.fim)}`,
+                14,
+                36
+            );
+
+            pdf.text(
+                `Gerado em: ${new Date().toLocaleString('pt-BR')}`,
+                14,
+                42
+            );
+
+            pdf.setFont('helvetica', 'bold');
+            pdf.setFontSize(12);
+            pdf.text('Resumo financeiro', 14, 54);
+
+            const linhasResumo = [
+                ['Faturamento', moeda(dados.faturamento)],
+                ['Custo de producao', moeda(dados.custoProducao)],
+                ['Lucro bruto', moeda(dados.lucroBruto)],
+                ['Despesas operacionais', moeda(dados.despesasOperacionais)],
+                ['Lucro liquido', moeda(dados.lucroLiquido)],
+                ['Total recebido', moeda(dados.totalRecebido)],
+                ['Valores a receber', moeda(dados.totalAReceber)],
+                ['Quantidade de vendas', String(dados.vendasPeriodo.length)],
+                ['Pacotes vendidos', String(dados.pacotesVendidos)],
+                ['Pacocas vendidas', String(dados.pacocasVendidas)],
+                ['Pagamentos realizados', String(dados.pagamentosPeriodo.length)]
+            ];
+
+            pdf.autoTable({
+                startY: 59,
+                head: [['Indicador', 'Resultado']],
+                body: linhasResumo,
+                theme: 'grid',
+                styles: {
+                    font: 'helvetica',
+                    fontSize: 9,
+                    cellPadding: 3
+                },
+                headStyles: {
+                    fillColor: [45, 40, 29],
+                    textColor: [240, 199, 94]
+                },
+                columnStyles: {
+                    1: { halign: 'right' }
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            let posicaoY = pdf.lastAutoTable.finalY + 12;
+
+            function adicionarTituloSecao(titulo) {
+                if (posicaoY > 260) {
+                    pdf.addPage();
+                    posicaoY = 20;
+                }
+
+                pdf.setFont('helvetica', 'bold');
+                pdf.setFontSize(12);
+                pdf.text(titulo, 14, posicaoY);
+
+                posicaoY += 5;
+            }
+
+            adicionarTituloSecao('Vendas do periodo');
+
+            const linhasVendas = dados.vendasPeriodo.map(venda => {
+                const nomeCliente =
+                    dados.clientesPorId.get(String(venda.cliente_id)) ||
+                    'Cliente nao identificado';
+
+                return [
+                    formatarDataSimples(venda.data_venda),
+                    nomeCliente,
+                    String(venda.quantidade_pacotes || 0),
+                    moeda(venda.valor_total),
+                    moeda(venda.custo_total)
+                ];
+            });
+
+            pdf.autoTable({
+                startY: posicaoY,
+                head: [['Data', 'Cliente', 'Pacotes', 'Valor liquido', 'Custo']],
+                body: linhasVendas.length
+                    ? linhasVendas
+                    : [['—', 'Nenhuma venda no periodo', '—', '—', '—']],
+                theme: 'grid',
+                styles: {
+                    font: 'helvetica',
+                    fontSize: 8,
+                    cellPadding: 2.5,
+                    overflow: 'linebreak'
+                },
+                headStyles: {
+                    fillColor: [45, 40, 29],
+                    textColor: [240, 199, 94]
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            posicaoY = pdf.lastAutoTable.finalY + 12;
+
+            adicionarTituloSecao('Pagamentos recebidos');
+
+            const linhasPagamentos = [
+                ...dados.pagamentosVendasPeriodo.map(pagamento => [
+                    formatarDataSimples(pagamento.data_pagamento),
+                    'Pagamento de venda',
+                    String(pagamento.venda_id || '—'),
+                    moeda(pagamento.valor_pago)
+                ]),
+
+                ...dados.pagamentosSaldosPeriodo.map(pagamento => [
+                    formatarDataSimples(pagamento.data_pagamento),
+                    'Pagamento de saldo inicial',
+                    String(pagamento.saldo_inicial_id || '—'),
+                    moeda(pagamento.valor_pago)
+                ])
+            ];
+
+            pdf.autoTable({
+                startY: posicaoY,
+                head: [['Data', 'Tipo', 'Identificacao', 'Valor']],
+                body: linhasPagamentos.length
+                    ? linhasPagamentos
+                    : [['—', 'Nenhum pagamento no periodo', '—', '—']],
+                theme: 'grid',
+                styles: {
+                    font: 'helvetica',
+                    fontSize: 8,
+                    cellPadding: 2.5,
+                    overflow: 'linebreak'
+                },
+                headStyles: {
+                    fillColor: [45, 40, 29],
+                    textColor: [240, 199, 94]
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            posicaoY = pdf.lastAutoTable.finalY + 12;
+
+            adicionarTituloSecao('Despesas do periodo');
+
+            const linhasDespesas = dados.despesasPeriodo.map(despesa => [
+                formatarDataSimples(despesa.data_despesa),
+                despesa.descricao || '—',
+                despesa.categoria || '—',
+                moeda(despesa.valor)
+            ]);
+
+            pdf.autoTable({
+                startY: posicaoY,
+                head: [['Data', 'Descricao', 'Categoria', 'Valor']],
+                body: linhasDespesas.length
+                    ? linhasDespesas
+                    : [['—', 'Nenhuma despesa no periodo', '—', '—']],
+                theme: 'grid',
+                styles: {
+                    font: 'helvetica',
+                    fontSize: 8,
+                    cellPadding: 2.5,
+                    overflow: 'linebreak'
+                },
+                headStyles: {
+                    fillColor: [45, 40, 29],
+                    textColor: [240, 199, 94]
+                },
+                margin: { left: 14, right: 14 }
+            });
+
+            const totalPaginas =
+                pdf.internal.getNumberOfPages();
+
+            for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+                pdf.setPage(pagina);
+
+                pdf.setFont('helvetica', 'normal');
+                pdf.setFontSize(8);
+
+                pdf.text(
+                    'Paçoca Manager - Relatorio financeiro',
+                    14,
+                    pdf.internal.pageSize.getHeight() - 8
+                );
+
+                pdf.text(
+                    `Pagina ${pagina} de ${totalPaginas}`,
+                    larguraPagina - 14,
+                    pdf.internal.pageSize.getHeight() - 8,
+                    { align: 'right' }
+                );
+            }
+
+            pdf.save(`${nomeArquivoPeriodo('pdf')}.pdf`);
+
+            mostrarMensagem(
+                'Relatório PDF exportado com sucesso!',
+                'success',
+                'comemorando'
+            );
+
+        } catch (erro) {
+            console.error('Erro ao exportar PDF:', erro);
+
+            mostrarMensagem(
+                `Não foi possível exportar o PDF: ${erro.message || 'erro desconhecido.'}`,
+                'error',
+                'triste'
+            );
+        }
+    }
+
+    async function iniciarPagina() {
+        try {
+            const { data, error } =
+                await supabaseClient.auth.getSession();
+
+            if (error || !data.session) {
+                window.location.replace('./login.html');
+                return;
+            }
+
+            supabaseClient.auth.onAuthStateChange(evento => {
+                if (evento === 'SIGNED_OUT') {
+                    window.location.replace('./login.html');
+                }
+            });
+
+            $('btnGerar').addEventListener(
+                'click',
+                buscarRelatorio
+            );
+
+            $('btnHoje').addEventListener(
+                'click',
+                periodoHoje
+            );
+
+            $('btn7Dias').addEventListener(
+                'click',
+                periodo7Dias
+            );
+
+            $('btnMes').addEventListener(
+                'click',
+                periodoMes
+            );
+
+            $('btnAno').addEventListener(
+                'click',
+                periodoAno
+            );
+
+            $('btnExportarPDF').addEventListener(
+                'click',
+                exportarPDF
+            );
+
+            $('btnExportarWord').addEventListener(
+                'click',
+                exportarWord
+            );
+
+            periodoMes();
+
+        } catch (erro) {
+            console.error(erro);
+
+            mostrarMensagem(
+                'Não foi possível verificar sua sessão. Entre novamente.',
+                'error',
+                'triste'
+            );
+
+            window.location.replace('./login.html');
+        }
+    }
+
+    iniciarPagina();
+</script>
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

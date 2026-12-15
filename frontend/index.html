@@ -1,0 +1,1345 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Paçoca Manager — gestão de vendas, clientes e finanças.">
+
+    <title>Paçoca Manager</title>
+    <link rel="icon" type="image/png" href="./images/favicon.png">
+    <link rel="stylesheet" href="./css/identidade-visual.css">
+
+    <style>
+        :root {
+            --bg-main: #111111;
+            --bg-sidebar: #191919;
+            --bg-card: #1B1B1B;
+            --bg-hover: #302A18;
+
+            --primary: #F5C84C;
+            --primary-dark: #A77C1C;
+            --success: #4ADE80;
+            --danger: #F87171;
+            --purple: #C4A7FF;
+
+            --text-main: #FFFFFF;
+            --text-secondary: #AAAAAA;
+            --text-muted: #777777;
+
+            --border: #303030;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* CONTEÚDO */
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .topbar h1 {
+            font-size: 26px;
+        }
+
+        .topbar p {
+            color: var(--text-secondary);
+            margin-top: 6px;
+            font-size: 14px;
+        }
+
+        .date {
+            background: #202020;
+            border: 1px solid var(--border);
+            padding: 11px 16px;
+            border-radius: 9px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* BOAS-VINDAS */
+
+        .welcome {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(110deg, #302817, #211E17);
+            border: 1px solid #574522;
+            border-radius: 16px;
+            padding: 25px;
+            min-height: 210px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            gap: 15px;
+        }
+
+        .welcome-text {
+            position: relative;
+            z-index: 2;
+            max-width: 60%;
+        }
+
+        .welcome h2 {
+            color: var(--primary);
+            font-size: 25px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #C4BDA9;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .mascot-happy {
+            width: 310px;
+            max-width: 42%;
+            height: 190px;
+            object-fit: contain;
+            mix-blend-mode: screen;
+            filter: drop-shadow(0 0 15px #F5C84C55);
+        }
+
+        /* INDICADORES */
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 22px;
+            transition: 0.2s;
+            min-width: 0;
+        }
+
+        .card:hover {
+            transform: translateY(-3px);
+            border-color: #555555;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .card-header span {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .card-icon {
+            font-size: 21px;
+        }
+
+        .card h2 {
+            font-size: 25px;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+        }
+
+        .card small {
+            color: var(--text-muted);
+            font-size: 13px;
+        }
+
+        .yellow { color: var(--primary); }
+        .green { color: var(--success); }
+        .red { color: var(--danger); }
+        .purple { color: var(--purple); }
+
+        /* PAINÉIS */
+
+        .bottom {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 25px;
+            min-width: 0;
+        }
+
+        .panel h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .panel-description {
+            color: var(--text-muted);
+            font-size: 13px;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        /* GRÁFICO DE VENDAS */
+
+        .chart {
+            height: 190px;
+            display: flex;
+            align-items: end;
+            justify-content: space-around;
+            border-bottom: 1px solid #444444;
+            padding: 0 10px;
+            gap: 12px;
+            overflow: visible;
+        }
+
+        .bar-container {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: end;
+            align-items: center;
+            gap: 9px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .bar {
+            position: relative;
+            width: 100%;
+            max-width: 38px;
+            background: linear-gradient(
+                    to top,
+                    var(--primary-dark),
+                    var(--primary)
+            );
+            border-radius: 6px 6px 0 0;
+            min-height: 5px;
+            opacity: 0.85;
+            cursor: pointer;
+            transition: height 0.4s ease, opacity 0.2s, filter 0.2s;
+        }
+
+        .bar:hover {
+            opacity: 1;
+            filter: brightness(1.2);
+        }
+
+        .bar-container > span {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        /* INFORMAÇÕES AO PASSAR O MOUSE */
+
+        .bar-tooltip {
+            position: absolute;
+            bottom: calc(100% + 12px);
+            left: 50%;
+            transform: translateX(-50%) translateY(5px);
+
+            width: 180px;
+            padding: 13px;
+
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+
+            background: #242424;
+            border: 1px solid #574522;
+            border-radius: 10px;
+
+            box-shadow: 0 8px 25px #00000080;
+
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+
+            transition: 0.2s;
+            z-index: 20;
+        }
+
+        .bar:hover .bar-tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .bar-tooltip strong {
+            color: var(--primary);
+            font-size: 14px;
+        }
+
+        .bar-tooltip span {
+            color: var(--text-secondary);
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        /* ESTADO VAZIO */
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 5px 10px 15px;
+        }
+
+        .mascot-sad {
+            width: 230px;
+            max-width: 100%;
+            height: 145px;
+            object-fit: contain;
+            mix-blend-mode: screen;
+            margin-bottom: 12px;
+        }
+
+        .empty-state h4 {
+            font-size: 15px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* ÚLTIMAS ATIVIDADES */
+
+        .activities-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-icon {
+            width: 42px;
+            height: 42px;
+            min-width: 42px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #302817;
+            border: 1px solid #574522;
+            border-radius: 11px;
+            font-size: 19px;
+        }
+
+        .activity-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .activity-info strong {
+            font-size: 14px;
+            color: var(--text-main);
+            overflow-wrap: anywhere;
+        }
+
+        .activity-info span {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .activity-info small {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .activity-value {
+            color: var(--success);
+            font-size: 14px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* RESPONSIVIDADE */
+
+        @media (max-width: 1100px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 750px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .main {
+                padding: 20px 15px;
+            }
+
+            .topbar h1 {
+                font-size: 21px;
+            }
+
+            .bottom {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome-text {
+                max-width: 60%;
+            }
+
+            .mascot-happy {
+                max-width: 40%;
+            }
+        }
+
+        @media (max-width: 430px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome {
+                padding: 18px;
+                min-height: 170px;
+            }
+
+            .welcome h2 {
+                font-size: 18px;
+            }
+
+            .welcome p {
+                font-size: 13px;
+            }
+
+            .mascot-happy {
+                height: 130px;
+            }
+
+            .mascot-sad {
+                height: 130px;
+            }
+
+            .date {
+                display: none;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+
+            .activity-item {
+                gap: 9px;
+            }
+
+            .activity-icon {
+                width: 36px;
+                height: 36px;
+                min-width: 36px;
+                font-size: 16px;
+            }
+
+            .activity-value {
+                font-size: 13px;
+            }
+
+            .chart {
+                gap: 7px;
+                padding: 0 3px;
+            }
+
+            .bar-tooltip {
+                width: 150px;
+            }
+        }
+
+        /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+
+        @media (min-width: 1100px) {
+            .topbar h1 { font-size: 32px !important; }
+            .topbar p { font-size: 15px !important; }
+            .card-label { font-size: 15px !important; }
+            .card-value { font-size: 29px !important; }
+            .card-description { font-size: 15px !important; }
+            .panel h2 { font-size: 20px !important; }
+            .panel-subtitle { font-size: 15px !important; }
+            .form-group label, label { font-size: 15px !important; }
+            input, select, textarea { font-size: 15px !important; }
+            th { font-size: 14px !important; }
+            td { font-size: 15px !important; }
+        }
+
+        /* Identidade visual: mascotes de estado */
+
+        .mascot-empty-art {
+            display: block;
+            width: 110px;
+            height: 98px;
+            max-width: 35%;
+            object-fit: contain;
+            margin: 0 auto 8px;
+        }
+
+        .mascot-empty-copy {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            white-space: normal;
+            line-height: 1.45;
+        }
+
+        .mascot-empty-copy strong {
+            color: #f0c45a;
+            font-size: 14px;
+        }
+
+        .mascot-empty-copy span {
+            color: #aaa;
+            font-size: 13px;
+        }
+
+        .mascot-message-art {
+            width: 34px;
+            height: 34px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 7px;
+        }
+
+        .mascot-report-art {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @media (max-width: 750px) {
+            .mascot-empty-art { width: 90px; height: 82px; }
+            .mascot-empty-copy strong { font-size: 13px; }
+            .mascot-empty-copy span { font-size: 12px; }
+            .mascot-message-art { width: 30px; height: 30px; }
+        }
+
+        @media (max-width: 360px) {
+            .mascot-empty-art { width: 78px; height: 72px; }
+        }
+
+
+        /* MENU LATERAL ORIGINAL DO PAÇOCA MANAGER */
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            flex-shrink: 0;
+            background: var(--pm-bg-sidebar);
+            padding: 28px 18px;
+            border-right: 1px solid var(--pm-border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 42px;
+            padding: 0 5px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .logo h2 {
+            color: var(--pm-primary);
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 0 4px;
+        }
+
+        .logo span {
+            color: var(--pm-text-muted);
+            font-size: 12px;
+        }
+
+        .menu-title {
+            color: var(--pm-text-muted);
+            font-size: 12px;
+            font-weight: 800;
+            margin: 22px 0 12px;
+            padding-left: 12px;
+            letter-spacing: 1.3px;
+        }
+
+        .menu-links {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 13px;
+            border-radius: 9px;
+            color: var(--pm-text-secondary);
+            text-decoration: none;
+            transition: all .2s ease;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .menu-item span {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .menu-item:hover {
+            background: #252525;
+            color: var(--pm-primary);
+        }
+
+        .menu-item.active {
+            background: var(--pm-bg-hover);
+            color: var(--pm-primary);
+            border-color: rgba(245, 200, 76, .12);
+            font-weight: 700;
+        }
+
+        @media (max-width: 750px) {
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 14px;
+                border-right: none;
+                border-bottom: 1px solid var(--pm-border);
+            }
+
+            .logo {
+                margin-bottom: 14px;
+            }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu-links {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 5px;
+                padding-bottom: 5px;
+                width: 100%;
+            }
+
+            .menu-item {
+                white-space: nowrap;
+                flex-shrink: 0;
+                padding: 10px;
+                font-size: 13px;
+            }
+        }
+
+        @media (min-width: 1100px) {
+            .logo h2 {
+                font-size: 21px;
+            }
+
+            .logo span {
+                font-size: 14px;
+            }
+
+            .menu-title {
+                font-size: 13px;
+            }
+
+            .menu-item {
+                font-size: 15px;
+            }
+
+            .menu-item span {
+                font-size: 18px;
+            }
+        }
+
+        /* Evita que o menu comprima o conteúdo em telas menores. */
+        @media (max-width: 750px) {
+            .main {
+                width: 100%;
+            }
+        }
+
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- MENU LATERAL -->
+
+    <aside class="sidebar">
+        <div class="logo">
+            <img src="./images/favicon.png" alt="Paçoca Manager" class="logo-icon">
+            <div>
+                <h2>Paçoca Manager</h2>
+                <span>Gestão do seu negócio</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MENU PRINCIPAL</p>
+
+        <nav class="menu-links">
+            <a href="./index.html" class="menu-item active">
+                <span>📊</span> Dashboard
+            </a>
+
+            <a href="./vendas.html" class="menu-item">
+                <span>🛒</span> Vendas
+            </a>
+
+            <a href="./clientes.html" class="menu-item">
+                <span>👥</span> Clientes
+            </a>
+
+            <a href="./pagamentos.html" class="menu-item">
+                <span>💰</span> Pagamentos
+            </a>
+
+            <a href="./despesas.html" class="menu-item">
+                <span>🧾</span> Despesas
+            </a>
+
+            <p class="menu-title">GERENCIAMENTO</p>
+
+            <a href="./custos.html" class="menu-item">
+                <span>📦</span> Custos de produção
+            </a>
+
+            <a href="./relatorios.html" class="menu-item">
+                <span>📈</span> Relatórios
+            </a>
+            <a href="./backup.html" class="menu-item">
+                <span>💾</span> Backup
+            </a>
+            <a href="./historico.html" class="menu-item">
+                <span>🕘</span> Histórico
+            </a>
+                    <a href="./notificacoes.html" class="menu-item">
+                <span>🔔</span> Notificações
+            </a>
+        </nav>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h1>Dashboard</h1>
+                <p>Acompanhe o desempenho do seu negócio.</p>
+            </div>
+
+            <div class="date" id="currentDate"></div>
+        </header>
+
+        <!-- BOAS-VINDAS -->
+
+        <section class="welcome">
+
+            <div class="welcome-text">
+
+                <h2>
+                    Olá! Bem-vindo ao
+                    <br>
+                    Paçoca Manager!
+                </h2>
+
+                <p>
+                    Tudo organizado por aqui?
+                    <br>
+                    Vamos fazer esse negócio crescer! 🚀
+                </p>
+
+            </div>
+
+            <img
+                    src="./images/mascote-feliz.png"
+                    alt="Mascote paçoca dando joinha"
+                    class="mascot-happy"
+            >
+
+        </section>
+
+        <!-- INDICADORES FINANCEIROS -->
+
+        <section class="cards">
+
+            <div class="card">
+
+                <div class="card-header">
+                    <span>Faturamento</span>
+                    <div class="card-icon yellow">💵</div>
+                </div>
+
+                <h2 class="yellow" id="faturamento">R$ 0,00</h2>
+
+                <small>Total das vendas realizadas</small>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <span>Lucro líquido</span>
+                    <div class="card-icon green">📈</div>
+                </div>
+
+                <h2 class="green" id="lucroLiquido">R$ 0,00</h2>
+
+                <small>Após custos e despesas</small>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <span>Valores a receber</span>
+                    <div class="card-icon red">⏳</div>
+                </div>
+
+                <h2 class="red" id="aReceber">R$ 0,00</h2>
+
+                <small>Dívidas de clientes ativos</small>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <span>Pacotes vendidos</span>
+                    <div class="card-icon purple">📦</div>
+                </div>
+
+                <h2 class="purple" id="pacotesVendidos">0</h2>
+
+                <small>
+                    Equivalente a
+                    <strong id="pacocasVendidas">0</strong>
+                    paçocas
+                </small>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <span>Custo de produção</span>
+                    <div class="card-icon yellow">🏭</div>
+                </div>
+
+                <h2 class="yellow" id="custoProducao">R$ 0,00</h2>
+
+                <small>Custo dos pacotes vendidos</small>
+
+            </div>
+
+            <div class="card">
+
+                <div class="card-header">
+                    <span>Total recebido</span>
+                    <div class="card-icon green">💰</div>
+                </div>
+
+                <h2 class="green" id="recebido">R$ 0,00</h2>
+
+                <small>Pagamentos registrados</small>
+
+            </div>
+
+        </section>
+
+        <!-- GRÁFICO E ATIVIDADES -->
+
+        <section class="bottom">
+
+            <!-- GRÁFICO DE VENDAS -->
+
+            <div class="panel">
+
+                <h3>Desempenho das vendas</h3>
+
+                <p class="panel-description">
+                    Vendas dos últimos 7 dias. Passe o mouse sobre as barras para ver os detalhes.
+                </p>
+
+                <div class="chart" id="salesChart">
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Seg</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Seg</span>
+                    </div>
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Ter</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Ter</span>
+                    </div>
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Qua</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Qua</span>
+                    </div>
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Qui</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Qui</span>
+                    </div>
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Sex</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Sex</span>
+                    </div>
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Sáb</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Sáb</span>
+                    </div>
+
+                    <div class="bar-container">
+                        <div class="bar" style="height: 5%;">
+                            <div class="bar-tooltip">
+                                <strong>Dom</strong>
+                                <span>0 pacotes vendidos</span>
+                                <span>0 paçocas vendidas</span>
+                                <span>R$ 0,00</span>
+                            </div>
+                        </div>
+                        <span>Dom</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ÚLTIMAS ATIVIDADES -->
+
+            <div class="panel">
+
+                <h3>Últimas atividades</h3>
+
+                <p class="panel-description">
+                    Acompanhe as movimentações do negócio.
+                </p>
+
+                <!-- ESTADO VAZIO -->
+
+                <div class="empty-state" id="emptyActivities">
+
+                    <img
+                            src="./images/mascote-triste.png"
+                            alt="Mascote paçoca triste"
+                            class="mascot-sad"
+                    >
+
+                    <h4>Nenhuma movimentação registrada ainda.</h4>
+
+                    <p>
+                        Suas vendas aparecerão aqui!
+                    </p>
+
+                </div>
+
+                <!-- LISTA DE ÚLTIMAS VENDAS -->
+
+                <div class="activities-list" id="activitiesList" hidden></div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    (() => {
+        "use strict";
+
+        const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const $ = (id) => document.getElementById(id);
+        const moeda = (valor) => Number(valor || 0).toLocaleString("pt-BR", {
+            style: "currency", currency: "BRL"
+        });
+        const numero = (valor) => Number(valor || 0).toLocaleString("pt-BR");
+        const dataLocal = (valor) => {
+            if (!valor) return null;
+            const [ano, mes, dia] = String(valor).slice(0, 10).split("-").map(Number);
+            return new Date(ano, mes - 1, dia);
+        };
+        const dataTexto = (valor) => {
+            const data = dataLocal(valor);
+            return data ? data.toLocaleDateString("pt-BR") : "Data não informada";
+        };
+
+        async function buscarTodos(tabela, colunas) {
+            const resultado = [];
+            const tamanho = 1000;
+            for (let inicio = 0; ; inicio += tamanho) {
+                const { data, error } = await supabase
+                    .from(tabela)
+                    .select(colunas)
+                    .range(inicio, inicio + tamanho - 1);
+                if (error) throw error;
+                resultado.push(...(data || []));
+                if (!data || data.length < tamanho) break;
+            }
+            return resultado;
+        }
+
+        function adicionarBotaoSair() {
+            const menu = document.querySelector(".menu-links");
+            if (!menu || $("logoutButton")) return;
+            const botao = document.createElement("button");
+            botao.id = "logoutButton";
+            botao.type = "button";
+            botao.className = "menu-item";
+            botao.style.cssText = "width:100%;border:0;background:transparent;text-align:left;cursor:pointer;font:inherit;color:inherit;";
+            botao.innerHTML = "<span>🚪</span> Sair";
+            botao.addEventListener("click", async () => {
+                botao.disabled = true;
+                const { error } = await supabase.auth.signOut();
+                if (error) {
+                    alert("Não foi possível sair: " + error.message);
+                    botao.disabled = false;
+                } else {
+                    window.location.replace("./login.html");
+                }
+            });
+            menu.appendChild(botao);
+        }
+
+        function atualizarGrafico(vendas) {
+            const grafico = $("salesChart");
+            if (!grafico) return;
+            const hoje = new Date();
+            hoje.setHours(0, 0, 0, 0);
+            const dias = [];
+            for (let i = 6; i >= 0; i--) {
+                const dia = new Date(hoje);
+                dia.setDate(hoje.getDate() - i);
+                const chave = [
+                    dia.getFullYear(),
+                    String(dia.getMonth() + 1).padStart(2, "0"),
+                    String(dia.getDate()).padStart(2, "0")
+                ].join("-");
+                dias.push({
+                    chave,
+                    data: dia,
+                    pacotes: 0,
+                    pacocas: 0,
+                    faturamento: 0
+                });
+            }
+            const porData = new Map(dias.map(dia => [dia.chave, dia]));
+            vendas.forEach(venda => {
+                const chave = String(venda.data_venda || "").slice(0, 10);
+                const dia = porData.get(chave);
+                if (!dia) return;
+                dia.pacotes += Number(venda.quantidade_pacotes || 0);
+                dia.pacocas += Number(venda.quantidade_pacocas || 0);
+                dia.faturamento += Number(venda.valor_total || 0);
+            });
+            const maior = Math.max(1, ...dias.map(dia => dia.faturamento));
+            grafico.replaceChildren();
+            const nomes = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+            dias.forEach(dia => {
+                const container = document.createElement("div");
+                container.className = "bar-container";
+                const barra = document.createElement("div");
+                barra.className = "bar";
+                barra.style.height = Math.max(5, (dia.faturamento / maior) * 100) + "%";
+                const tooltip = document.createElement("div");
+                tooltip.className = "bar-tooltip";
+                const linhas = [
+                    [nomes[dia.data.getDay()], true],
+                    [numero(dia.pacotes) + " pacotes vendidos", false],
+                    [numero(dia.pacocas) + " paçocas vendidas", false],
+                    [moeda(dia.faturamento), false]
+                ];
+                linhas.forEach(([texto, destaque]) => {
+                    const elemento = document.createElement(destaque ? "strong" : "span");
+                    elemento.textContent = texto;
+                    tooltip.appendChild(elemento);
+                });
+                barra.appendChild(tooltip);
+                const legenda = document.createElement("span");
+                legenda.textContent = nomes[dia.data.getDay()];
+                container.append(barra, legenda);
+                grafico.appendChild(container);
+            });
+        }
+
+        function atualizarAtividades(vendas, clientes) {
+            const lista = $("activitiesList");
+            const vazio = $("emptyActivities");
+            if (!lista || !vazio) return;
+            const nomes = new Map(clientes.map(cliente => [cliente.id, cliente.nome]));
+            const recentes = [...vendas]
+                .sort((a, b) => String(b.data_venda || "").localeCompare(String(a.data_venda || "")))
+                .slice(0, 5);
+            lista.replaceChildren();
+            vazio.hidden = recentes.length > 0;
+            lista.hidden = recentes.length === 0;
+            recentes.forEach(venda => {
+                const item = document.createElement("div");
+                item.className = "activity-item";
+                const icone = document.createElement("div");
+                icone.className = "activity-icon";
+                icone.textContent = "🛒";
+                const info = document.createElement("div");
+                info.className = "activity-info";
+                const titulo = document.createElement("strong");
+                titulo.textContent = nomes.get(venda.cliente_id) || "Cliente";
+                const detalhe = document.createElement("span");
+                detalhe.textContent = numero(venda.quantidade_pacotes) + " pacote(s) • " + dataTexto(venda.data_venda);
+                info.append(titulo, detalhe);
+                const valor = document.createElement("div");
+                valor.className = "activity-value";
+                valor.textContent = moeda(venda.valor_total);
+                item.append(icone, info, valor);
+                lista.appendChild(item);
+            });
+        }
+
+        async function carregarDashboard() {
+            const [
+                vendas,
+                pagamentos,
+                despesas,
+                clientes,
+                saldosIniciais,
+                pagamentosSaldos
+            ] = await Promise.all([
+                buscarTodos("vendas", "id, cliente_id, quantidade_pacotes, quantidade_pacocas, custo_total, valor_total, data_venda"),
+                buscarTodos("pagamentos", "id, venda_id, valor_pago"),
+                buscarTodos("despesas", "id, categoria, valor, data_despesa"),
+                buscarTodos("clientes", "id, nome, ativo"),
+                buscarTodos("saldos_iniciais", "id, cliente_id, valor_inicial"),
+                buscarTodos("pagamentos_saldos_iniciais", "id, saldo_inicial_id, valor_pago, data_pagamento")
+            ]);
+
+            const faturamento = vendas.reduce((soma, venda) => soma + Number(venda.valor_total || 0), 0);
+            const custo = vendas.reduce((soma, venda) => soma + Number(venda.custo_total || 0), 0);
+
+            const despesasOperacionais = despesas
+                .filter(despesa => String(despesa.categoria || "").trim().toLocaleLowerCase("pt-BR") !== "compra de estoque")
+                .reduce((soma, despesa) => soma + Number(despesa.valor || 0), 0);
+
+            const recebidoVendas = pagamentos.reduce((soma, pagamento) => soma + Number(pagamento.valor_pago || 0), 0);
+            const recebidoSaldos = pagamentosSaldos.reduce((soma, pagamento) => soma + Number(pagamento.valor_pago || 0), 0);
+
+            // Identifica somente os clientes que continuam ativos.
+            const clientesAtivos = new Set(
+                clientes
+                    .filter(cliente => cliente.ativo === true)
+                    .map(cliente => cliente.id)
+            );
+
+            // Soma os pagamentos realizados em cada venda.
+            const pagosPorVenda = new Map();
+
+            pagamentos.forEach(pagamento => {
+                pagosPorVenda.set(
+                    pagamento.venda_id,
+                    (pagosPorVenda.get(pagamento.venda_id) || 0) + Number(pagamento.valor_pago || 0)
+                );
+            });
+
+            // Soma os pagamentos realizados em cada saldo inicial.
+            const pagosPorSaldoInicial = new Map();
+
+            pagamentosSaldos.forEach(pagamento => {
+                pagosPorSaldoInicial.set(
+                    pagamento.saldo_inicial_id,
+                    (pagosPorSaldoInicial.get(pagamento.saldo_inicial_id) || 0) + Number(pagamento.valor_pago || 0)
+                );
+            });
+
+            // Calcula somente as vendas pendentes de clientes ativos.
+            const pendenteVendasAtivas = vendas.reduce((soma, venda) => {
+                if (!clientesAtivos.has(venda.cliente_id)) return soma;
+
+                const valorTotal = Number(venda.valor_total || 0);
+                const valorPago = pagosPorVenda.get(venda.id) || 0;
+
+                return soma + Math.max(0, valorTotal - valorPago);
+            }, 0);
+
+            // Calcula também os saldos iniciais pendentes de clientes ativos.
+            const pendenteSaldosAtivos = saldosIniciais.reduce((soma, saldo) => {
+                if (!clientesAtivos.has(saldo.cliente_id)) return soma;
+
+                const valorInicial = Number(saldo.valor_inicial || 0);
+                const valorPago = pagosPorSaldoInicial.get(saldo.id) || 0;
+
+                return soma + Math.max(0, valorInicial - valorPago);
+            }, 0);
+
+            // Total a receber considera vendas e saldos iniciais de clientes ativos.
+            const aReceber = pendenteVendasAtivas + pendenteSaldosAtivos;
+
+            // Os indicadores históricos continuam considerando todas as vendas.
+            const pacotes = vendas.reduce((soma, venda) => soma + Number(venda.quantidade_pacotes || 0), 0);
+            const pacocas = vendas.reduce((soma, venda) => soma + Number(venda.quantidade_pacocas || 0), 0);
+
+            $("faturamento").textContent = moeda(faturamento);
+            $("lucroLiquido").textContent = moeda(faturamento - custo - despesasOperacionais);
+            $("aReceber").textContent = moeda(aReceber);
+            $("pacotesVendidos").textContent = numero(pacotes);
+            $("pacocasVendidas").textContent = numero(pacocas);
+            $("custoProducao").textContent = moeda(custo);
+            $("recebido").textContent = moeda(recebidoVendas + recebidoSaldos);
+
+            atualizarGrafico(vendas);
+            atualizarAtividades(vendas, clientes);
+        }
+
+        async function iniciar() {
+            const data = new Date();
+            if ($("currentDate")) {
+                $("currentDate").textContent = data.toLocaleDateString("pt-BR", {
+                    day: "2-digit", month: "long", year: "numeric"
+                });
+            }
+
+            const { data: sessaoData, error: sessaoErro } = await supabase.auth.getSession();
+            if (sessaoErro || !sessaoData.session) {
+                window.location.replace("./login.html");
+                return;
+            }
+
+            adicionarBotaoSair();
+            supabase.auth.onAuthStateChange((evento) => {
+                if (evento === "SIGNED_OUT") window.location.replace("./login.html");
+            });
+
+            try {
+                await carregarDashboard();
+            } catch (erro) {
+                console.error("Erro ao carregar dashboard:", erro);
+                const aviso = document.createElement("p");
+                aviso.textContent = "Não foi possível carregar todos os dados. Atualize a página e, se o erro continuar, confira as tabelas e permissões do Supabase.";
+                aviso.style.cssText = "margin:12px 0;color:#e6b85c;font-size:13px;";
+                const painel = $("salesChart")?.parentElement;
+                if (painel && !document.getElementById("dashboardError")) {
+                    aviso.id = "dashboardError";
+                    painel.appendChild(aviso);
+                }
+            }
+        }
+
+        iniciar();
+    })();
+</script>
+
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

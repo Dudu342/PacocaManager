@@ -1,0 +1,1440 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clientes | Paçoca Manager</title>
+  <link rel="icon" type="image/png" href="./images/favicon.png">
+  <link rel="stylesheet" href="./css/identidade-visual.css">
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+      background: var(--pm-bg-main);
+      color: var(--pm-text);
+      min-height: 100vh;
+    }
+
+    .container {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      padding: 35px;
+      animation: entradaPagina .35s ease;
+    }
+
+    @keyframes entradaPagina {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .topbar h1 {
+      font-size: 28px;
+      letter-spacing: -.6px;
+    }
+
+    .topbar h1 span { color: var(--pm-primary); }
+
+    .topbar p {
+      color: var(--pm-text-secondary);
+      font-size: 15px;
+      margin-top: 7px;
+    }
+
+    .back-link {
+      color: var(--pm-primary);
+      text-decoration: none;
+      font-size: 14px;
+      padding: 10px 14px;
+      border: 1px solid var(--pm-border);
+      border-radius: 8px;
+      transition: .2s;
+    }
+
+    .back-link:hover {
+      background: var(--pm-bg-hover);
+      border-color: var(--pm-primary-dark);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: var(--pm-bg-card);
+      border: 1px solid var(--pm-border);
+      border-radius: 14px;
+      padding: 23px;
+      box-shadow: var(--pm-shadow);
+      transition: .2s;
+    }
+
+    .stat-card:hover {
+      border-color: var(--pm-primary-dark);
+      transform: translateY(-2px);
+    }
+
+    .stat-card span {
+      color: var(--pm-text-secondary);
+      font-size: 14px;
+    }
+
+    .stat-card h2 {
+      color: var(--pm-primary);
+      font-size: 29px;
+      margin-top: 12px;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--pm-bg-card);
+      border: 1px solid var(--pm-border);
+      border-radius: 14px;
+      padding: 24px;
+      min-width: 0;
+      box-shadow: var(--pm-shadow);
+    }
+
+    .panel h3 {
+      font-size: 18px;
+      margin-bottom: 20px;
+      letter-spacing: -.2px;
+    }
+
+    .panel-description {
+      color: var(--pm-text-muted);
+      font-size: 14px;
+      margin-top: -12px;
+      margin-bottom: 22px;
+    }
+
+    .form-group { margin-bottom: 18px; }
+
+    label {
+      display: block;
+      color: var(--pm-text-secondary);
+      font-size: 14px;
+      margin-bottom: 8px;
+    }
+
+    input, textarea {
+      width: 100%;
+      background: #111111;
+      border: 1px solid var(--pm-border-light);
+      border-radius: 8px;
+      padding: 12px 13px;
+      color: var(--pm-text);
+      outline: none;
+      font-size: 15px;
+      transition: .2s;
+    }
+
+    input:focus, textarea:focus {
+      border-color: var(--pm-primary);
+      box-shadow: 0 0 0 3px rgba(245, 200, 76, .10);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--pm-text-muted);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 16px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--pm-primary);
+      color: #171717;
+      width: 100%;
+      box-shadow: 0 4px 14px rgba(245, 200, 76, .10);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--pm-primary-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: #303030;
+      color: white;
+      width: 100%;
+    }
+
+    .btn-secondary:hover { background: #414141; }
+
+    .btn-edit {
+      background: rgba(245, 200, 76, .12);
+      color: var(--pm-primary);
+      border: 1px solid rgba(245, 200, 76, .18);
+    }
+
+    .btn-edit:hover { background: rgba(245, 200, 76, .22); }
+
+    .btn-disable {
+      background: rgba(248, 113, 113, .12);
+      color: var(--pm-danger);
+      border: 1px solid rgba(248, 113, 113, .18);
+    }
+
+    .btn-disable:hover { background: rgba(248, 113, 113, .22); }
+
+    .btn-whatsapp {
+      background: rgba(37, 211, 102, .12);
+      color: #7ee2a0;
+      border: 1px solid rgba(37, 211, 102, .25);
+    }
+
+    .btn-whatsapp:hover:not(:disabled) {
+      background: rgba(37, 211, 102, .20);
+    }
+
+    .btn-whatsapp:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .debt-value {
+      color: var(--pm-primary);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .debt-clear {
+      color: var(--pm-success);
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .actions button {
+      font-size: 13px;
+      padding: 8px 11px;
+    }
+
+    .search-box { margin-bottom: 18px; }
+
+    .table-wrapper { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 550px;
+    }
+
+    th {
+      color: var(--pm-text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      padding: 14px 10px;
+      border-bottom: 1px solid var(--pm-border);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+
+    td {
+      padding: 15px 10px;
+      border-bottom: 1px solid var(--pm-border);
+      font-size: 14px;
+      color: var(--pm-text-secondary);
+    }
+
+    td:first-child {
+      color: white;
+      font-weight: 600;
+    }
+
+    tbody tr { transition: background .2s; }
+
+    tbody tr:hover { background: rgba(245, 200, 76, .035); }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    .empty {
+      text-align: center;
+      padding: 35px 10px;
+      color: var(--pm-text-muted);
+      font-size: 14px;
+    }
+
+    .message {
+      display: none;
+      padding: 13px 15px;
+      border-radius: 9px;
+      margin-bottom: 18px;
+      font-size: 14px;
+    }
+
+    .message.success {
+      display: block;
+      background: rgba(74, 222, 128, .10);
+      color: var(--pm-success);
+      border: 1px solid rgba(74, 222, 128, .25);
+    }
+
+    .message.error {
+      display: block;
+      background: rgba(248, 113, 113, .10);
+      color: var(--pm-danger);
+      border: 1px solid rgba(248, 113, 113, .25);
+    }
+
+    @media (max-width: 1000px) {
+      .content-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 750px) {
+      .container { flex-direction: column; }
+      .main { padding: 22px 16px; }
+      .topbar h1 { font-size: 24px; }
+    }
+
+    @media (max-width: 430px) {
+      .stats { grid-template-columns: 1fr; }
+      .panel { padding: 18px; }
+    }
+
+    /* AUMENTO DE LEITURA — SOMENTE DESKTOP */
+    @media (min-width: 1100px) {
+      .topbar h1 { font-size: 32px !important; }
+      .topbar p { font-size: 15px !important; }
+      .card-label { font-size: 15px !important; }
+      .card-value { font-size: 29px !important; }
+      .card-description { font-size: 15px !important; }
+      .panel h2 { font-size: 20px !important; }
+      .panel-subtitle { font-size: 15px !important; }
+      .form-group label, label { font-size: 15px !important; }
+      input, select, textarea { font-size: 15px !important; }
+      th { font-size: 14px !important; }
+      td { font-size: 15px !important; }
+    }
+
+    /* IDENTIDADE VISUAL: MASCOTES DE ESTADO */
+    .mascot-empty-art {
+      display: block;
+      width: 110px;
+      height: 98px;
+      max-width: 35%;
+      object-fit: contain;
+      margin: 0 auto 8px;
+    }
+
+    .mascot-empty-copy {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      white-space: normal;
+      line-height: 1.45;
+    }
+
+    .mascot-empty-copy strong {
+      color: #f0c45a;
+      font-size: 14px;
+    }
+
+    .mascot-empty-copy span {
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .mascot-message-art {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-right: 7px;
+    }
+
+    .mascot-report-art {
+      width: 38px;
+      height: 38px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    @media (max-width: 750px) {
+      .mascot-empty-art { width: 90px; height: 82px; }
+      .mascot-empty-copy strong { font-size: 13px; }
+      .mascot-empty-copy span { font-size: 12px; }
+      .mascot-message-art { width: 30px; height: 30px; }
+    }
+
+    @media (max-width: 360px) {
+      .mascot-empty-art { width: 78px; height: 72px; }
+    }
+
+    /* MENU LATERAL ORIGINAL DO PACOCA MANAGER */
+    .sidebar {
+      width: 250px;
+      min-width: 250px;
+      flex-shrink: 0;
+      background: var(--pm-bg-sidebar);
+      padding: 28px 18px;
+      border-right: 1px solid var(--pm-border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 42px;
+      padding: 0 5px;
+    }
+
+    .sidebar .logo-icon {
+      width: 48px;
+      height: 48px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .sidebar .logo h2 {
+      color: var(--pm-primary);
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0 0 4px;
+    }
+
+    .sidebar .logo span {
+      color: var(--pm-text-muted);
+      font-size: 12px;
+    }
+
+    .sidebar .menu-title {
+      color: var(--pm-text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin: 22px 0 12px;
+      padding-left: 12px;
+      letter-spacing: 1.3px;
+    }
+
+    .sidebar .menu-links {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sidebar .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 13px;
+      border-radius: 9px;
+      color: var(--pm-text-secondary);
+      text-decoration: none;
+      transition: all .2s ease;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+
+    .sidebar .menu-item span {
+      width: 22px;
+      text-align: center;
+      font-size: 17px;
+    }
+
+    .sidebar .menu-item:hover {
+      background: #252525;
+      color: var(--pm-primary);
+    }
+
+    .sidebar .menu-item.active {
+      background: var(--pm-bg-hover);
+      color: var(--pm-primary);
+      border-color: rgba(245, 200, 76, .12);
+      font-weight: 700;
+    }
+
+    @media (max-width: 750px) {
+      .sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 14px;
+        border-right: none;
+        border-bottom: 1px solid var(--pm-border);
+      }
+
+      .sidebar .logo { margin-bottom: 14px; }
+      .sidebar .menu-title { display: none; }
+
+      .sidebar .menu-links {
+        flex-direction: row;
+        overflow-x: auto;
+        gap: 5px;
+        padding-bottom: 5px;
+        width: 100%;
+      }
+
+      .sidebar .menu-item {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 10px;
+        font-size: 13px;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .sidebar .logo h2 { font-size: 21px; }
+      .sidebar .logo span { font-size: 14px; }
+      .sidebar .menu-title { font-size: 13px; }
+      .sidebar .menu-item { font-size: 15px; }
+      .sidebar .menu-item span { font-size: 18px; }
+    }
+
+    /* JANELA PERSONALIZADA DE CONFIRMAÇÃO */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, .75);
+      backdrop-filter: blur(4px);
+    }
+
+    .confirm-overlay[hidden] {
+      display: none;
+    }
+
+    .confirm-modal {
+      width: 100%;
+      max-width: 420px;
+      padding: 27px;
+      background: var(--pm-bg-card);
+      border: 1px solid var(--pm-border);
+      border-radius: 14px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+      animation: aparecerConfirmacao .2s ease;
+    }
+
+    @keyframes aparecerConfirmacao {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .confirm-modal h2 {
+      color: var(--pm-text);
+      font-size: 21px;
+      margin-bottom: 12px;
+    }
+
+    .confirm-modal p {
+      color: var(--pm-text-secondary);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+
+    .confirm-client-name {
+      color: var(--pm-primary);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .confirm-warning {
+      color: var(--pm-text-muted) !important;
+      font-size: 13px !important;
+      margin-bottom: 24px !important;
+    }
+
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .confirm-cancel {
+      background: #303030;
+      color: white;
+      border: 1px solid #444;
+    }
+
+    .confirm-cancel:hover {
+      background: #414141;
+    }
+
+    .confirm-submit {
+      background: var(--pm-danger);
+      color: white;
+    }
+
+    .confirm-submit:hover:not(:disabled) {
+      background: #dc5555;
+    }
+
+    .confirm-submit:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 430px) {
+      .confirm-modal {
+        padding: 22px;
+      }
+
+      .confirm-actions {
+        flex-direction: column-reverse;
+      }
+
+      .confirm-actions button {
+        width: 100%;
+      }
+    }
+  </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+
+<body>
+
+<div class="container">
+
+  <aside class="sidebar">
+    <div class="logo">
+      <img src="./images/favicon.png" alt="Paçoca Manager" class="logo-icon">
+      <div>
+        <h2>Paçoca Manager</h2>
+        <span>Gestão do seu negócio</span>
+      </div>
+    </div>
+
+    <p class="menu-title">MENU PRINCIPAL</p>
+
+    <nav class="menu-links">
+      <a href="./index.html" class="menu-item"><span>📊</span> Dashboard</a>
+      <a href="./vendas.html" class="menu-item"><span>🛒</span> Vendas</a>
+      <a href="./clientes.html" class="menu-item active"><span>👥</span> Clientes</a>
+      <a href="./pagamentos.html" class="menu-item"><span>💰</span> Pagamentos</a>
+      <a href="./despesas.html" class="menu-item"><span>🧾</span> Despesas</a>
+      <p class="menu-title">GERENCIAMENTO</p>
+      <a href="./custos.html" class="menu-item"><span>📦</span> Custos de produção</a>
+      <a href="./relatorios.html" class="menu-item"><span>📈</span> Relatórios</a>
+      <a href="./backup.html" class="menu-item">
+        <span>💾</span> Backup
+      </a>
+            <a href="./historico.html" class="menu-item">
+                <span>🕘</span> Histórico
+            </a>
+                <a href="./notificacoes.html" class="menu-item">
+                <span>🔔</span> Notificações
+            </a>
+        </nav>
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <div>
+        <h1>Gestão de <span>Clientes</span></h1>
+        <p>Cadastre e gerencie os clientes do seu negócio.</p>
+      </div>
+      <a href="./index.html" class="back-link">← Voltar ao Dashboard</a>
+    </header>
+
+    <section class="stats">
+      <div class="stat-card">
+        <span>Clientes cadastrados</span>
+        <h2 id="totalClientes">0</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Clientes ativos</span>
+        <h2 id="clientesAtivos">0</h2>
+      </div>
+    </section>
+
+    <div id="message" class="message"></div>
+
+    <section class="content-grid">
+
+      <div class="panel">
+        <h3 id="formTitle">Cadastrar cliente</h3>
+
+        <p class="panel-description">
+          Preencha os dados para adicionar um cliente.
+        </p>
+
+        <form id="clienteForm">
+          <input type="hidden" id="clienteId">
+
+          <div class="form-group">
+            <label for="nome">Nome *</label>
+            <input
+                    type="text"
+                    id="nome"
+                    maxlength="120"
+                    placeholder="Nome do cliente"
+                    required
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="telefone">Telefone</label>
+            <input
+                    type="text"
+                    id="telefone"
+                    maxlength="20"
+                    placeholder="(00) 00000-0000"
+            >
+          </div>
+
+          <div class="form-group">
+            <label for="observacoes">Observações</label>
+            <textarea
+                    id="observacoes"
+                    placeholder="Informações adicionais..."
+            ></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary" id="submitButton">
+            Cadastrar cliente
+          </button>
+
+          <button
+                  type="button"
+                  class="btn-secondary"
+                  id="cancelButton"
+                  style="display:none; margin-top:10px;"
+          >
+            Cancelar edição
+          </button>
+        </form>
+      </div>
+
+      <div class="panel">
+        <h3>Clientes cadastrados</h3>
+
+        <p class="panel-description">
+          Consulte, pesquise e gerencie seus clientes.
+        </p>
+
+        <div class="search-box">
+          <input
+                  type="text"
+                  id="searchInput"
+                  placeholder="Pesquisar por nome ou telefone..."
+          >
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Telefone</th>
+              <th>Valor pendente</th>
+              <th>Ações</th>
+            </tr>
+            </thead>
+
+            <tbody id="clientesTable">
+            <tr>
+              <td colspan="4" class="empty">Carregando clientes...</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+  </main>
+</div>
+
+<!-- JANELA PERSONALIZADA DE CONFIRMAÇÃO -->
+<div
+        class="confirm-overlay"
+        id="confirmOverlay"
+        hidden
+        role="presentation"
+>
+  <section
+          class="confirm-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirmTitle"
+          aria-describedby="confirmDescription"
+  >
+    <h2 id="confirmTitle">Excluir cliente?</h2>
+
+    <p id="confirmDescription">
+      Tem certeza de que deseja excluir
+      <span class="confirm-client-name" id="confirmClientName"></span>?
+    </p>
+
+    <p class="confirm-warning">
+      Esta ação excluirá permanentemente o cliente, suas vendas,
+      pagamentos e saldos iniciais. Essa operação não poderá ser desfeita.
+    </p>
+
+    <div class="confirm-actions">
+      <button type="button" class="confirm-cancel" id="cancelConfirm">
+        Cancelar
+      </button>
+
+      <button type="button" class="confirm-submit" id="confirmDisable">
+        Confirmar exclusão
+      </button>
+    </div>
+  </section>
+</div>
+
+<script type="module">
+  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+  const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let clientes = [];
+  let vendas = [];
+  let pagamentos = [];
+  let saldosIniciais = [];
+  let pagamentosIniciais = [];
+  let pendenciasPorCliente = new Map();
+
+  let clienteSelecionadoParaDesativar = null;
+
+  const form = document.getElementById("clienteForm");
+  const tabela = document.getElementById("clientesTable");
+  const mensagem = document.getElementById("message");
+
+  const campoId = document.getElementById("clienteId");
+  const campoNome = document.getElementById("nome");
+  const campoTelefone = document.getElementById("telefone");
+  const campoObservacoes = document.getElementById("observacoes");
+
+  const botaoSalvar = document.getElementById("submitButton");
+  const botaoCancelar = document.getElementById("cancelButton");
+
+  const confirmOverlay = document.getElementById("confirmOverlay");
+  const confirmClientName = document.getElementById("confirmClientName");
+  const botaoCancelarConfirmacao = document.getElementById("cancelConfirm");
+  const botaoConfirmarDesativacao = document.getElementById("confirmDisable");
+
+  function mostrarMensagem(texto, tipo) {
+    mensagem.replaceChildren();
+    mensagem.className = "message " + tipo;
+
+    if (tipo === "success") {
+      const imagem = document.createElement("img");
+      imagem.src = "./images/mascote-comemorando.png";
+      imagem.alt = "Paçoquinha comemorando";
+      imagem.className = "mascot-message-art";
+      mensagem.appendChild(imagem);
+    }
+
+    mensagem.appendChild(document.createTextNode(texto));
+
+    window.clearTimeout(mostrarMensagem.timer);
+    mostrarMensagem.timer = window.setTimeout(() => {
+      mensagem.className = "message";
+      mensagem.replaceChildren();
+    }, 4000);
+  }
+
+  function mostrarEstadoVazio(titulo, descricao, imagem) {
+    const linha = document.createElement("tr");
+    const celula = document.createElement("td");
+    celula.colSpan = 4;
+    celula.className = "empty";
+
+    const conteudo = document.createElement("div");
+    conteudo.className = "mascot-empty-copy";
+
+    const arte = document.createElement("img");
+    arte.className = "mascot-empty-art";
+    arte.src = "./images/" + imagem;
+    arte.alt = "Paçoquinha";
+
+    const destaque = document.createElement("strong");
+    destaque.textContent = titulo;
+
+    const detalhe = document.createElement("span");
+    detalhe.textContent = descricao;
+
+    conteudo.append(arte, destaque, detalhe);
+    celula.appendChild(conteudo);
+    linha.appendChild(celula);
+    tabela.replaceChildren(linha);
+  }
+
+  function atualizarContadores() {
+    document.getElementById("totalClientes").textContent = clientes.length;
+    document.getElementById("clientesAtivos").textContent =
+            clientes.filter(cliente => cliente.ativo).length;
+  }
+
+  function renderizarClientes() {
+    const pesquisa = document.getElementById("searchInput")
+            .value.toLowerCase().trim();
+
+    const ativos = clientes.filter(cliente => cliente.ativo);
+
+    const filtrados = ativos.filter(cliente => {
+      const nome = (cliente.nome || "").toLowerCase();
+      const telefone = (cliente.telefone || "").toLowerCase();
+      return nome.includes(pesquisa) || telefone.includes(pesquisa);
+    });
+
+    tabela.replaceChildren();
+
+    if (filtrados.length === 0) {
+      mostrarEstadoVazio(
+              ativos.length === 0
+                      ? "Nenhum cliente cadastrado"
+                      : "Nenhum cliente encontrado",
+              ativos.length === 0
+                      ? "Cadastre seu primeiro cliente usando o formulário."
+                      : "Tente pesquisar por outro nome ou telefone.",
+              "mascote-pensativa.png"
+      );
+      return;
+    }
+
+    filtrados.forEach(cliente => {
+      const linha = document.createElement("tr");
+      const pendencia = pendenciasPorCliente.get(String(cliente.id)) || 0;
+
+      const nome = document.createElement("td");
+      nome.textContent = cliente.nome;
+      nome.setAttribute("data-label", "Cliente");
+
+      const telefone = document.createElement("td");
+      telefone.textContent = cliente.telefone || "Não informado";
+      telefone.setAttribute("data-label", "Telefone");
+
+      const celulaPendente = document.createElement("td");
+      celulaPendente.setAttribute("data-label", "Valor pendente");
+      celulaPendente.className =
+              pendencia > 0.009 ? "debt-value" : "debt-clear";
+      celulaPendente.textContent =
+              pendencia > 0.009 ? moeda(pendencia) : "Sem pendências";
+
+      const acoes = document.createElement("td");
+      acoes.setAttribute("data-label", "Ações");
+
+      const grupo = document.createElement("div");
+      grupo.className = "actions";
+
+      const editar = document.createElement("button");
+      editar.type = "button";
+      editar.className = "btn-edit";
+      editar.textContent = "Editar";
+      editar.addEventListener("click", () => editarCliente(cliente));
+
+      const cobrar = document.createElement("button");
+      cobrar.type = "button";
+      cobrar.className = "btn-whatsapp";
+      cobrar.textContent = "Cobrar WhatsApp";
+      cobrar.disabled = pendencia <= 0.009 || !cliente.telefone;
+      cobrar.title = !cliente.telefone
+              ? "Cadastre um telefone para cobrar pelo WhatsApp."
+              : pendencia <= 0.009
+                      ? "Este cliente não possui valores pendentes."
+                      : "Abrir conversa no WhatsApp com o valor pendente.";
+
+      cobrar.addEventListener("click", () => {
+        cobrarClienteWhatsApp(cliente, pendencia);
+      });
+
+      const excluir = document.createElement("button");
+      excluir.type = "button";
+      excluir.className = "btn-disable";
+      excluir.textContent = "Excluir";
+      excluir.addEventListener("click", () => abrirConfirmacaoDesativacao(cliente));
+
+      grupo.append(editar, cobrar, excluir);
+      acoes.appendChild(grupo);
+      linha.append(nome, telefone, celulaPendente, acoes);
+      tabela.appendChild(linha);
+    });
+  }
+
+  function moeda(valor) {
+    return Number(valor || 0).toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL"
+    });
+  }
+
+  function calcularPendencias() {
+    const pagosPorVenda = new Map();
+
+    pagamentos.forEach(pagamento => {
+      const chave = String(pagamento.venda_id);
+
+      pagosPorVenda.set(
+              chave,
+              (pagosPorVenda.get(chave) || 0) +
+              Number(pagamento.valor_pago || 0)
+      );
+    });
+
+    const pagosPorSaldo = new Map();
+
+    pagamentosIniciais.forEach(pagamento => {
+      const chave = String(pagamento.saldo_inicial_id);
+
+      pagosPorSaldo.set(
+              chave,
+              (pagosPorSaldo.get(chave) || 0) +
+              Number(pagamento.valor_pago || 0)
+      );
+    });
+
+    const totais = new Map();
+
+    vendas.forEach(venda => {
+      const restante = Math.max(
+              0,
+              Number(venda.valor_total || 0) -
+              (pagosPorVenda.get(String(venda.id)) || 0)
+      );
+
+      const clienteId = String(venda.cliente_id);
+
+      totais.set(
+              clienteId,
+              (totais.get(clienteId) || 0) + restante
+      );
+    });
+
+    saldosIniciais.forEach(saldo => {
+      const restante = Math.max(
+              0,
+              Number(saldo.valor_inicial || 0) -
+              (pagosPorSaldo.get(String(saldo.id)) || 0)
+      );
+
+      const clienteId = String(saldo.cliente_id);
+
+      totais.set(
+              clienteId,
+              (totais.get(clienteId) || 0) + restante
+      );
+    });
+
+    pendenciasPorCliente = totais;
+  }
+
+  function normalizarTelefoneWhatsApp(telefone) {
+    let numero = String(telefone || "").replace(/\D/g, "");
+
+    if (numero.startsWith("00")) {
+      numero = numero.slice(2);
+    }
+
+    if (numero.startsWith("55")) {
+      return numero;
+    }
+
+    if (numero.length === 10 || numero.length === 11) {
+      return "55" + numero;
+    }
+
+    return "";
+  }
+
+  // Abre o WhatsApp Web já com a mensagem preenchida.
+  async function cobrarClienteWhatsApp(cliente, valorPendente) {
+    const telefone = normalizarTelefoneWhatsApp(cliente.telefone);
+
+    if (!telefone) {
+      mostrarMensagem(
+              "O telefone deste cliente parece inválido. Atualize o cadastro com DDD.",
+              "error"
+      );
+      return;
+    }
+
+    if (valorPendente <= 0.009) {
+      mostrarMensagem(
+              "Este cliente não possui valores pendentes.",
+              "error"
+      );
+      return;
+    }
+
+    const mensagem = `Oi, ${cliente.nome}!
+
+Passando para lembrar que você tem *R$ ${valorPendente.toFixed(2).replace(".", ",")}* pendente aqui comigo.
+
+PIX (telefone): *48996750308*
+
+Obrigado!`;
+
+    const textoCodificado = encodeURIComponent(mensagem);
+
+    const linkWhatsApp =
+            `https://wa.me/${telefone}?text=${textoCodificado}`;
+
+    const janelaWhatsApp = window.open(
+            linkWhatsApp,
+            "_blank"
+    );
+
+    if (!janelaWhatsApp) {
+      mostrarMensagem(
+              "O navegador bloqueou a nova aba. Permita pop-ups para este site.",
+              "error"
+      );
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(mensagem);
+
+      mostrarMensagem(
+              "Conversa aberta! A mensagem também foi copiada como alternativa.",
+              "success"
+      );
+
+    } catch (erro) {
+      console.error("Erro ao copiar mensagem:", erro);
+
+      mostrarMensagem(
+              "Conversa aberta com a mensagem no link. A cópia automática não funcionou.",
+              "success"
+      );
+    }
+  }
+
+  async function carregarClientes() {
+    tabela.innerHTML = `
+      <tr>
+        <td colspan="4" class="empty">Carregando clientes...</td>
+      </tr>
+    `;
+
+    try {
+      const consultas = await Promise.all([
+        supabase.from("clientes")
+                .select("id, nome, telefone, observacoes, ativo")
+                .order("nome", { ascending: true }),
+
+        supabase.from("vendas")
+                .select("id, cliente_id, valor_total"),
+
+        supabase.from("pagamentos")
+                .select("venda_id, valor_pago"),
+
+        supabase.from("saldos_iniciais")
+                .select("id, cliente_id, valor_inicial"),
+
+        supabase.from("pagamentos_saldos_iniciais")
+                .select("saldo_inicial_id, valor_pago")
+      ]);
+
+      const consultaComErro = consultas.find(resultado => resultado.error);
+
+      if (consultaComErro) {
+        throw consultaComErro.error;
+      }
+
+      [
+        clientes,
+        vendas,
+        pagamentos,
+        saldosIniciais,
+        pagamentosIniciais
+      ] = consultas.map(resultado => resultado.data || []);
+
+      calcularPendencias();
+      atualizarContadores();
+      renderizarClientes();
+
+    } catch (erro) {
+      console.error("Erro ao carregar dados dos clientes:", erro);
+
+      mostrarEstadoVazio(
+              "Não foi possível carregar os clientes",
+              "Verifique a conexão e tente atualizar a página.",
+              "mascote-triste.png"
+      );
+
+      mostrarMensagem(
+              "Erro ao carregar clientes e pendências: " +
+              (erro.message || "erro desconhecido."),
+              "error"
+      );
+    }
+  }
+
+  function editarCliente(cliente) {
+    campoId.value = cliente.id;
+    campoNome.value = cliente.nome || "";
+    campoTelefone.value = cliente.telefone || "";
+    campoObservacoes.value = cliente.observacoes || "";
+
+    document.getElementById("formTitle").textContent = "Editar cliente";
+    botaoSalvar.textContent = "Salvar alterações";
+    botaoCancelar.style.display = "block";
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    campoNome.focus();
+  }
+
+  // Abre a janela personalizada de confirmação.
+  function abrirConfirmacaoDesativacao(cliente) {
+    clienteSelecionadoParaDesativar = cliente;
+
+    confirmClientName.textContent = cliente.nome;
+    botaoConfirmarDesativacao.disabled = false;
+    botaoCancelarConfirmacao.disabled = false;
+    botaoConfirmarDesativacao.textContent = "Confirmar exclusão";
+
+    confirmOverlay.hidden = false;
+    botaoCancelarConfirmacao.focus();
+  }
+
+  // Fecha a janela sem realizar nenhuma alteração.
+  function fecharConfirmacaoDesativacao() {
+    if (botaoConfirmarDesativacao.disabled) return;
+
+    confirmOverlay.hidden = true;
+    clienteSelecionadoParaDesativar = null;
+  }
+
+  // Executa a exclusão definitiva somente após a confirmação.
+  async function desativarClienteConfirmado() {
+    const cliente = clienteSelecionadoParaDesativar;
+
+    if (!cliente) return;
+
+    botaoConfirmarDesativacao.disabled = true;
+    botaoCancelarConfirmacao.disabled = true;
+    botaoConfirmarDesativacao.textContent = "Excluindo...";
+
+    try {
+      const { error } = await supabase.rpc("excluir_cliente", {
+        p_cliente_id: cliente.id
+      });
+
+      if (error) {
+        throw error;
+      }
+
+      confirmOverlay.hidden = true;
+      clienteSelecionadoParaDesativar = null;
+
+      if (String(campoId.value) === String(cliente.id)) {
+        limparFormulario();
+      }
+
+      mostrarMensagem("Cliente e seus registros excluídos com sucesso!", "success");
+
+      await carregarClientes();
+
+    } catch (erro) {
+      console.error("Erro ao excluir cliente:", erro);
+
+      mostrarMensagem(
+              "Não foi possível excluir o cliente: " +
+              (erro.message || "erro desconhecido."),
+              "error"
+      );
+
+    } finally {
+      botaoConfirmarDesativacao.disabled = false;
+      botaoCancelarConfirmacao.disabled = false;
+      botaoConfirmarDesativacao.textContent = "Confirmar exclusão";
+    }
+  }
+
+  botaoCancelarConfirmacao.addEventListener(
+          "click",
+          fecharConfirmacaoDesativacao
+  );
+
+  botaoConfirmarDesativacao.addEventListener(
+          "click",
+          desativarClienteConfirmado
+  );
+
+  // Também permite fechar clicando fora da janela.
+  confirmOverlay.addEventListener("click", evento => {
+    if (evento.target === confirmOverlay) {
+      fecharConfirmacaoDesativacao();
+    }
+  });
+
+  // Permite fechar com a tecla ESC.
+  document.addEventListener("keydown", evento => {
+    if (evento.key === "Escape" && !confirmOverlay.hidden) {
+      fecharConfirmacaoDesativacao();
+    }
+  });
+
+  function limparFormulario() {
+    form.reset();
+    campoId.value = "";
+
+    document.getElementById("formTitle").textContent = "Cadastrar cliente";
+    botaoSalvar.textContent = "Cadastrar cliente";
+    botaoCancelar.style.display = "none";
+  }
+
+  form.addEventListener("submit", async evento => {
+    evento.preventDefault();
+
+    const id = campoId.value;
+
+    const cliente = {
+      nome: campoNome.value.trim(),
+      telefone: campoTelefone.value.trim() || null,
+      observacoes: campoObservacoes.value.trim() || null
+    };
+
+    if (!cliente.nome) {
+      mostrarMensagem("Informe o nome do cliente.", "error");
+      campoNome.focus();
+      return;
+    }
+
+    botaoSalvar.disabled = true;
+    botaoSalvar.textContent = "Salvando...";
+
+    try {
+      let resultado;
+
+      if (id) {
+        resultado = await supabase
+                .from("clientes")
+                .update(cliente)
+                .eq("id", id)
+                .select("id")
+                .single();
+
+      } else {
+        resultado = await supabase
+                .from("clientes")
+                .insert({ ...cliente, ativo: true })
+                .select("id")
+                .single();
+      }
+
+      if (resultado.error) {
+        throw resultado.error;
+      }
+
+      mostrarMensagem(
+              id
+                      ? "Cliente atualizado com sucesso!"
+                      : "Cliente cadastrado com sucesso!",
+              "success"
+      );
+
+      limparFormulario();
+      await carregarClientes();
+
+    } catch (erro) {
+      console.error("Erro ao salvar cliente:", erro);
+
+      mostrarMensagem(
+              "Não foi possível salvar o cliente: " +
+              (erro.message || "erro desconhecido."),
+              "error"
+      );
+
+    } finally {
+      botaoSalvar.disabled = false;
+
+      botaoSalvar.textContent = campoId.value
+              ? "Salvar alterações"
+              : "Cadastrar cliente";
+    }
+  });
+
+  botaoCancelar.addEventListener("click", limparFormulario);
+
+  document.getElementById("searchInput")
+          .addEventListener("input", renderizarClientes);
+
+  async function iniciarPagina() {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error || !data.session) {
+      window.location.replace("./login.html");
+      return;
+    }
+
+    supabase.auth.onAuthStateChange(evento => {
+      if (evento === "SIGNED_OUT") {
+        window.location.replace("./login.html");
+      }
+    });
+
+    await carregarClientes();
+  }
+
+  iniciarPagina();
+</script>
+
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

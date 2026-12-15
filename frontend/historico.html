@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Histórico de alterações do Paçoca Manager.">
+    <title>Histórico | Paçoca Manager</title>
+    <link rel="icon" type="image/png" href="./images/favicon.png">
+    <link rel="stylesheet" href="./css/identidade-visual.css">
+    <style>
+        :root{--bg-main:#111;--bg-card:#1B1B1B;--primary:#F5C84C;--success:#4ADE80;--danger:#F87171;--text-main:#fff;--text-secondary:#aaa;--text-muted:#777;--border:#303030}
+        *{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+        body{margin:0;background:var(--bg-main);color:var(--text-main);min-height:100vh}
+        .container{display:flex;min-height:100vh}
+        .sidebar{width:250px;min-width:250px;flex-shrink:0;background:var(--pm-bg-sidebar);padding:28px 18px;border-right:1px solid var(--pm-border);display:flex;flex-direction:column}
+        .logo{display:flex;align-items:center;gap:12px;margin-bottom:42px;padding:0 5px}
+        .logo-icon{width:48px;height:48px;object-fit:contain}
+        .logo h2{color:var(--pm-primary);font-size:18px;font-weight:800;margin:0 0 4px}
+        .logo span{color:var(--pm-text-muted);font-size:12px}
+        .menu-title{color:var(--pm-text-muted);font-size:12px;font-weight:800;margin:22px 0 12px;padding-left:12px;letter-spacing:1.3px}
+        .menu-links{display:flex;flex-direction:column;gap:5px}
+        .menu-item{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:9px;color:var(--pm-text-secondary);text-decoration:none;font-size:14px;border:1px solid transparent}
+        .menu-item span{width:22px;text-align:center;font-size:17px}
+        .menu-item:hover,.menu-item.active{background:#252525;color:var(--pm-primary)}
+        .menu-item.active{border-color:rgba(245,200,76,.12);font-weight:700}
+        .main{flex:1;min-width:0;padding:35px}
+        .topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
+        .topbar h1{font-size:26px;margin:0}
+        .topbar p{color:var(--text-secondary);margin:6px 0 0;font-size:14px}
+        .date{background:#202020;border:1px solid var(--border);padding:11px 16px;border-radius:9px;color:var(--text-secondary);font-size:14px}
+        .panel{background:var(--bg-card);border:1px solid var(--border);border-radius:13px;padding:22px;margin-bottom:20px}
+        .panel h2{font-size:17px;margin:0 0 8px}
+        .description{color:var(--text-secondary);font-size:14px;line-height:1.6;margin:0 0 18px}
+        .filters{display:flex;gap:12px;flex-wrap:wrap}
+        select,button{border-radius:8px;padding:11px 13px;font-size:14px}
+        select{background:#202020;color:#fff;border:1px solid #444;min-width:180px}
+        button{background:var(--primary);color:#171717;border:0;font-weight:800;cursor:pointer}
+        button:disabled{opacity:.55;cursor:not-allowed}
+        .table-wrap{overflow-x:auto}
+        table{width:100%;border-collapse:collapse;min-width:650px}
+        th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--border);font-size:14px}
+        th{color:var(--text-muted);font-weight:700}
+        td{color:var(--text-secondary)}
+        td strong{color:var(--text-main)}
+        .operation{font-weight:800}
+        .insert{color:var(--success)}.update{color:var(--primary)}.delete{color:var(--danger)}
+        .details{background:#292929;color:var(--primary);padding:7px 10px;font-size:12px}
+        .status{color:var(--text-secondary);font-size:14px;margin-top:14px;line-height:1.5}
+        .pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:var(--text-secondary);font-size:13px}
+        .pagination button{padding:9px 13px}
+        dialog{background:#1b1b1b;color:#fff;border:1px solid #574522;border-radius:12px;padding:22px;width:min(850px,calc(100% - 30px));max-height:85vh}
+        dialog::backdrop{background:#000b}
+        dialog h3{color:var(--primary);margin:0 0 14px}
+        pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#101010;border:1px solid #333;border-radius:8px;padding:13px;color:#ddd;font-size:12px;max-height:260px;overflow:auto}
+        .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+        @media(max-width:750px){.container{flex-direction:column}.sidebar{width:100%;min-width:0;padding:14px;border:0;border-bottom:1px solid var(--pm-border)}.logo{margin-bottom:14px}.menu-title{display:none}.menu-links{flex-direction:row;overflow-x:auto;padding-bottom:5px}.menu-item{white-space:nowrap;flex-shrink:0;padding:10px;font-size:13px}.main{width:100%;padding:20px 15px}.topbar h1{font-size:21px}.date{display:none}.detail-grid{grid-template-columns:1fr}.panel{padding:17px}}
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+<body>
+<div class="container">
+    <aside class="sidebar">
+        <div class="logo"><img src="./images/favicon.png" alt="Paçoca Manager" class="logo-icon"><div><h2>Paçoca Manager</h2><span>Gestão do seu negócio</span></div></div>
+        <p class="menu-title">MENU PRINCIPAL</p>
+        <nav class="menu-links">
+            <a href="./index.html" class="menu-item"><span>📊</span> Dashboard</a>
+            <a href="./vendas.html" class="menu-item"><span>🛒</span> Vendas</a>
+            <a href="./clientes.html" class="menu-item"><span>👥</span> Clientes</a>
+            <a href="./pagamentos.html" class="menu-item"><span>💰</span> Pagamentos</a>
+            <a href="./despesas.html" class="menu-item"><span>🧾</span> Despesas</a>
+            <p class="menu-title">GERENCIAMENTO</p>
+            <a href="./custos.html" class="menu-item"><span>📦</span> Custos de produção</a>
+            <a href="./relatorios.html" class="menu-item"><span>📈</span> Relatórios</a>
+            <a href="./backup.html" class="menu-item"><span>💾</span> Backup</a>
+            <a href="./historico.html" class="menu-item active"><span>🕘</span> Histórico</a>
+                    <a href="./notificacoes.html" class="menu-item">
+                <span>🔔</span> Notificações
+            </a>
+        </nav>
+    </aside>
+    <main class="main">
+        <header class="topbar"><div><h1>Histórico de alterações</h1><p>Acompanhe as ações realizadas nos dados do seu negócio.</p></div><div class="date" id="currentDate"></div></header>
+        <section class="panel">
+            <h2>Filtros</h2>
+            <p class="description">Consulte inclusões, edições e exclusões registradas após a ativação do histórico.</p>
+            <div class="filters">
+                <select id="filtroTabela" aria-label="Filtrar por área">
+                    <option value="">Todas as áreas</option>
+                    <option value="clientes">Clientes</option><option value="vendas">Vendas</option>
+                    <option value="pagamentos">Pagamentos</option><option value="pagamentos_saldos_iniciais">Pagamentos de saldos</option>
+                    <option value="despesas">Despesas</option><option value="custos_producao">Custos de produção</option>
+                    <option value="saldos_iniciais">Saldos iniciais</option>
+                </select>
+                <select id="filtroOperacao" aria-label="Filtrar por tipo">
+                    <option value="">Todas as ações</option><option value="INSERT">Inclusões</option>
+                    <option value="UPDATE">Edições</option><option value="DELETE">Exclusões</option>
+                </select>
+                <button id="btnFiltrar" type="button">Aplicar filtros</button>
+            </div>
+            <div class="status" id="status" role="status" aria-live="polite">Carregando histórico...</div>
+        </section>
+        <section class="panel">
+            <div class="table-wrap">
+                <table><thead><tr><th>Data e hora</th><th>Área</th><th>Ação</th><th>Usuário</th><th>Detalhes</th></tr></thead>
+                    <tbody id="historico"><tr><td colspan="5">Carregando...</td></tr></tbody>
+                </table>
+            </div>
+            <div class="pagination"><span id="paginaInfo">Página 1</span><div style="display:flex;gap:8px"><button id="btnAnterior" type="button" disabled>← Anterior</button><button id="btnProximo" type="button" disabled>Próxima →</button></div></div>
+        </section>
+    </main>
+</div>
+<dialog id="dialogDetalhes">
+    <h3>Detalhes da alteração</h3>
+    <div class="detail-grid"><div><strong>Dados anteriores</strong><pre id="dadosAnteriores">—</pre></div><div><strong>Dados novos</strong><pre id="dadosNovos">—</pre></div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px"><button id="fecharDetalhes" type="button">Fechar</button></div>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+    "use strict";
+    const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const $ = id => document.getElementById(id);
+    const porPagina = 50;
+    let pagina = 0;
+    let registros = [];
+
+    const nomes = {
+        clientes:"Clientes", vendas:"Vendas", pagamentos:"Pagamentos",
+        pagamentos_saldos_iniciais:"Pagamentos de saldos", despesas:"Despesas",
+        custos_producao:"Custos de produção", saldos_iniciais:"Saldos iniciais"
+    };
+    const nomesOperacao = {INSERT:"Inclusão", UPDATE:"Edição", DELETE:"Exclusão"};
+
+    function escapar(valor) {
+        return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
+            "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+        })[caractere]);
+    }
+    function formatarData(valor) {
+        return new Date(valor).toLocaleString("pt-BR", {
+            day:"2-digit",month:"2-digit",year:"numeric",
+            hour:"2-digit",minute:"2-digit",second:"2-digit"
+        });
+    }
+    function mostrarErro(mensagem) {
+        $("status").textContent = mensagem;
+        $("historico").innerHTML = '<tr><td colspan="5">Não foi possível carregar os registros.</td></tr>';
+    }
+    async function carregarHistorico() {
+        $("status").textContent = "Consultando histórico...";
+        $("historico").innerHTML = '<tr><td colspan="5">Carregando...</td></tr>';
+        const inicio = pagina * porPagina;
+        let consulta = supabase.from("historico_alteracoes")
+            .select("*", {count:"exact"})
+            .order("criado_em", {ascending:false})
+            .range(inicio, inicio + porPagina - 1);
+        if ($("filtroTabela").value) consulta = consulta.eq("tabela", $("filtroTabela").value);
+        if ($("filtroOperacao").value) consulta = consulta.eq("operacao", $("filtroOperacao").value);
+        const {data,error,count} = await consulta;
+        if (error) {
+            mostrarErro(error.message.includes("historico_alteracoes")
+                ? "A tabela de histórico ainda não foi criada. Execute o arquivo supabase/001_historico_alteracoes.sql no SQL Editor do Supabase."
+                : "Erro ao consultar o histórico: " + error.message);
+            $("btnAnterior").disabled = true;
+            $("btnProximo").disabled = true;
+            return;
+        }
+        registros = data || [];
+        const { data: usuarioAtualData } = await supabase.auth.getUser();
+        const usuarioAtualId = usuarioAtualData.user?.id;
+        $("status").textContent = count
+            ? count.toLocaleString("pt-BR") + " registro(s) encontrado(s)."
+            : "Nenhuma alteração encontrada para os filtros selecionados.";
+        $("historico").replaceChildren();
+        for (const item of registros) {
+            const linha = document.createElement("tr");
+            const usuario = item.usuario_id ? (item.usuario_id === usuarioAtualId
+                ? "Você" : "Conta " + item.usuario_id.slice(0,8)) : "Sistema";
+            linha.innerHTML = `
+                <td>${escapar(formatarData(item.criado_em))}</td>
+                <td>${escapar(nomes[item.tabela] || item.tabela)}</td>
+                <td><span class="operation ${String(item.operacao).toLowerCase()}">${escapar(nomesOperacao[item.operacao] || item.operacao)}</span></td>
+                <td>${escapar(usuario)}</td>
+                <td><button class="details" type="button" data-id="${escapar(item.id)}">Ver detalhes</button></td>`;
+            $("historico").appendChild(linha);
+        }
+        $("paginaInfo").textContent = `Página ${pagina + 1} de ${Math.max(1, Math.ceil((count || 0) / porPagina))}`;
+        $("btnAnterior").disabled = pagina === 0;
+        $("btnProximo").disabled = inicio + porPagina >= (count || 0);
+    }
+
+    async function iniciar() {
+        $("currentDate").textContent = new Date().toLocaleDateString("pt-BR", {
+            day:"2-digit",month:"long",year:"numeric"
+        });
+        const {data,error} = await supabase.auth.getSession();
+        if (error || !data.session) {
+            window.location.replace("./login.html");
+            return;
+        }
+        $("btnFiltrar").addEventListener("click", () => { pagina = 0; carregarHistorico(); });
+        $("btnAnterior").addEventListener("click", () => { if (pagina > 0) { pagina--; carregarHistorico(); } });
+        $("btnProximo").addEventListener("click", () => { pagina++; carregarHistorico(); });
+        $("historico").addEventListener("click", evento => {
+            const botao = evento.target.closest("[data-id]");
+            if (!botao) return;
+            const item = registros.find(registro => registro.id === botao.dataset.id);
+            if (!item) return;
+            $("dadosAnteriores").textContent = item.dados_anteriores
+                ? JSON.stringify(item.dados_anteriores, null, 2) : "—";
+            $("dadosNovos").textContent = item.dados_novos
+                ? JSON.stringify(item.dados_novos, null, 2) : "—";
+            $("dialogDetalhes").showModal();
+        });
+        $("fecharDetalhes").addEventListener("click", () => $("dialogDetalhes").close());
+        supabase.auth.onAuthStateChange(evento => {
+            if (evento === "SIGNED_OUT") window.location.replace("./login.html");
+        });
+        await carregarHistorico();
+    }
+    iniciar();
+})();
+</script>
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

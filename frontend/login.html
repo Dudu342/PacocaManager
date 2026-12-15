@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Acesse o Paçoca Manager.">
+    <meta name="theme-color" content="#111111">
+    <title>Entrar — Paçoca Manager</title>
+
+    <link rel="stylesheet" href="./css/identidade-visual.css">
+
+    <style>
+        :root {
+            --bg-main: #111111;
+            --bg-card: #1B1B1B;
+            --primary: #F5C84C;
+            --primary-dark: #A77C1C;
+            --text-main: #FFFFFF;
+            --text-secondary: #AAAAAA;
+            --border: #303030;
+            --danger: #F87171;
+            --success: #4ADE80;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background:
+                    radial-gradient(ellipse at 18% 15%, #302817 0%, transparent 38%),
+                    var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 28px 18px;
+        }
+
+        .login-layout {
+            width: 100%;
+            max-width: 980px;
+            min-height: 570px;
+            display: grid;
+            grid-template-columns: 1.05fr 0.95fr;
+            overflow: hidden;
+            background: #171717;
+            border: 1px solid #3b3322;
+            border-radius: 20px;
+            box-shadow: 0 24px 80px #00000070;
+        }
+
+        .welcome-panel {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 42px;
+            background: linear-gradient(145deg, #302817, #211e17 68%, #191919);
+            border-right: 1px solid #574522;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-icon {
+            width: 52px;
+            height: 52px;
+            object-fit: contain;
+        }
+
+        .brand h1 {
+            color: var(--primary);
+            font-size: 21px;
+            font-weight: 800;
+        }
+
+        .brand p {
+            color: #c4bda9;
+            font-size: 13px;
+            margin-top: 3px;
+        }
+
+        .welcome-copy {
+            position: relative;
+            z-index: 1;
+            margin-top: 35px;
+        }
+
+        .welcome-copy h2 {
+            color: var(--primary);
+            font-size: clamp(27px, 4vw, 37px);
+            line-height: 1.15;
+            margin-bottom: 15px;
+        }
+
+        .welcome-copy p {
+            color: #d0c8b6;
+            font-size: 15px;
+            line-height: 1.7;
+            max-width: 360px;
+        }
+
+        .mascot {
+            display: block;
+            width: min(100%, 330px);
+            height: 220px;
+            object-fit: contain;
+            align-self: center;
+            margin-top: 12px;
+            filter: drop-shadow(0 0 18px #f5c84c35);
+            mix-blend-mode: screen;
+        }
+
+        .form-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 42px;
+        }
+
+        .login-form {
+            width: 100%;
+            max-width: 360px;
+        }
+
+        .login-form h2 {
+            font-size: 27px;
+            margin-bottom: 9px;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.5;
+            margin-bottom: 32px;
+        }
+
+        .field {
+            margin-bottom: 20px;
+        }
+
+        .field label {
+            display: block;
+            color: #e5e5e5;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 9px;
+        }
+
+        .field input {
+            width: 100%;
+            height: 48px;
+            padding: 0 14px;
+            border: 1px solid #3a3a3a;
+            border-radius: 9px;
+            outline: none;
+            background: #111111;
+            color: #ffffff;
+            font-size: 15px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .field input::placeholder {
+            color: #777777;
+        }
+
+        .field input:focus {
+            border-color: var(--primary-dark);
+            box-shadow: 0 0 0 3px #f5c84c18;
+        }
+
+        .password-wrap {
+            position: relative;
+        }
+
+        .password-wrap input {
+            padding-right: 75px;
+        }
+
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: var(--primary);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 3px;
+        }
+
+        .submit-button {
+            width: 100%;
+            height: 49px;
+            margin-top: 7px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--primary);
+            color: #17130a;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background .2s, transform .2s, opacity .2s;
+        }
+
+        .submit-button:hover {
+            background: #ffda70;
+            transform: translateY(-1px);
+        }
+
+        .submit-button:disabled {
+            opacity: .65;
+            cursor: wait;
+            transform: none;
+        }
+
+        .message {
+            display: none;
+            margin-top: 17px;
+            padding: 12px 13px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .message.error {
+            display: block;
+            color: #fecaca;
+            background: #7f1d1d30;
+            border: 1px solid #7f1d1d80;
+        }
+
+        .message.success {
+            display: block;
+            color: #bbf7d0;
+            background: #14532d30;
+            border: 1px solid #16653480;
+        }
+
+        .security-note {
+            margin-top: 25px;
+            color: #777777;
+            text-align: center;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 760px) {
+            .login-layout {
+                max-width: 470px;
+                min-height: auto;
+                grid-template-columns: 1fr;
+            }
+
+            .welcome-panel {
+                min-height: 270px;
+                padding: 25px;
+                border-right: 0;
+                border-bottom: 1px solid #574522;
+            }
+
+            .brand-icon {
+                width: 43px;
+                height: 43px;
+            }
+
+            .brand h1 {
+                font-size: 18px;
+            }
+
+            .welcome-copy {
+                margin-top: 25px;
+            }
+
+            .welcome-copy h2 {
+                font-size: 25px;
+            }
+
+            .welcome-copy p {
+                font-size: 13px;
+            }
+
+            .mascot {
+                position: absolute;
+                right: 12px;
+                bottom: 5px;
+                width: 145px;
+                height: 145px;
+                opacity: .9;
+            }
+
+            .form-panel {
+                padding: 35px 25px 30px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .welcome-panel {
+                min-height: 250px;
+                padding: 20px;
+            }
+
+            .mascot {
+                width: 115px;
+                height: 115px;
+            }
+
+            .form-panel {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+
+<body>
+<main class="login-layout">
+    <section class="welcome-panel" aria-label="Boas-vindas">
+        <div class="brand">
+            <img src="./images/favicon.png" alt="" class="brand-icon">
+            <div>
+                <h1>Paçoca Manager</h1>
+                <p>Gestão do seu negócio</p>
+            </div>
+        </div>
+
+        <div class="welcome-copy">
+            <h2>Seu negócio,<br>organizado em um só lugar.</h2>
+            <p>Acesse sua conta para acompanhar vendas, clientes e resultados.</p>
+        </div>
+
+        <img
+                src="./images/mascote-feliz.png"
+                alt="Mascote paçoca dando joinha"
+                class="mascot"
+        >
+    </section>
+
+    <section class="form-panel">
+        <!-- POST é uma proteção adicional: se o JavaScript falhar, a senha não vai para a URL. -->
+        <form class="login-form" id="loginForm" method="post" action="./login.html">
+            <h2>Bem-vindo de volta!</h2>
+            <p class="subtitle">Entre com seu e-mail e sua senha para continuar.</p>
+
+            <div class="field">
+                <label for="email">E-mail</label>
+                <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="seuemail@exemplo.com"
+                        autocomplete="username"
+                        required
+                >
+            </div>
+
+            <div class="field">
+                <label for="password">Senha</label>
+                <div class="password-wrap">
+                    <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Digite sua senha"
+                            autocomplete="current-password"
+                            required
+                    >
+                    <button type="button" class="toggle-password" id="togglePassword">MOSTRAR</button>
+                </div>
+            </div>
+
+            <button type="submit" class="submit-button" id="submitButton">
+                Entrar
+            </button>
+
+            <div class="message" id="message" role="status" aria-live="polite"></div>
+
+            <p class="security-note">
+                Acesso protegido pela autenticação do Supabase.
+            </p>
+        </form>
+    </section>
+</main>
+
+<!-- URLs precisam permanecer como endereços puros, sem formatação Markdown. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    "use strict";
+
+    const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
+
+    const loginForm = document.getElementById("loginForm");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const submitButton = document.getElementById("submitButton");
+    const message = document.getElementById("message");
+    const togglePassword = document.getElementById("togglePassword");
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = "message " + type;
+    }
+
+    function setLoading(isLoading) {
+        submitButton.disabled = isLoading;
+        submitButton.textContent = isLoading ? "Entrando..." : "Entrar";
+    }
+
+    togglePassword.addEventListener("click", () => {
+        const showing = passwordInput.type === "text";
+        passwordInput.type = showing ? "password" : "text";
+        togglePassword.textContent = showing ? "MOSTRAR" : "OCULTAR";
+    });
+
+    // Interrompe o envio HTML padrão. As credenciais são enviadas ao Supabase por HTTPS.
+    loginForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+            showMessage("Não foi possível carregar o serviço de autenticação. Verifique sua conexão e atualize a página.", "error");
+            return;
+        }
+
+        setLoading(true);
+        message.className = "message";
+        message.textContent = "";
+
+        try {
+            const client = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+
+            const { data, error } = await client.auth.signInWithPassword({
+                email: email,
+                password: password
+            });
+
+            if (error) {
+                throw error;
+            }
+
+            if (!data || !data.session) {
+                throw new Error("Não foi possível iniciar sua sessão. Tente novamente.");
+            }
+
+            showMessage("Login realizado! Abrindo o Paçoca Manager...", "success");
+
+            window.setTimeout(() => {
+                window.location.replace("./index.html");
+            }, 500);
+
+        } catch (error) {
+            let errorText = error && error.message
+                ? error.message
+                : "Não foi possível entrar.";
+
+            const normalizedError = errorText.toLowerCase();
+
+            if (normalizedError.includes("invalid login credentials")) {
+                errorText = "E-mail ou senha incorretos. Confira os dados e tente novamente.";
+            } else if (normalizedError.includes("email not confirmed")) {
+                errorText = "Esse e-mail ainda não foi confirmado no Supabase.";
+            } else if (normalizedError.includes("failed to fetch")) {
+                errorText = "Não foi possível conectar ao Supabase. Verifique sua internet e tente novamente.";
+            }
+
+            showMessage(errorText, "error");
+            setLoading(false);
+        }
+    });
+
+    // Se já houver sessão válida, segue direto para o Dashboard.
+    (async function checkExistingSession() {
+        try {
+            if (!window.supabase || typeof window.supabase.createClient !== "function") {
+                return;
+            }
+
+            const client = window.supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
+
+            const { data, error } = await client.auth.getSession();
+
+            if (!error && data && data.session) {
+                window.location.replace("./index.html");
+            }
+        } catch (error) {
+            console.error("Não foi possível verificar a sessão:", error);
+        }
+    })();
+</script>
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

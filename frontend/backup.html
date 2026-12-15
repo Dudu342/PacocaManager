@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Backup dos dados do Paçoca Manager.">
+
+    <title>Backup | Paçoca Manager</title>
+    <link rel="icon" type="image/png" href="./images/favicon.png">
+    <link rel="stylesheet" href="./css/identidade-visual.css">
+
+    <style>
+        :root {
+            --bg-main: #111111;
+            --bg-card: #1B1B1B;
+            --primary: #F5C84C;
+            --success: #4ADE80;
+            --danger: #F87171;
+            --text-main: #FFFFFF;
+            --text-secondary: #AAAAAA;
+            --text-muted: #777777;
+            --border: #303030;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        body {
+            background: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 35px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        .topbar h1 {
+            font-size: 26px;
+        }
+
+        .topbar p {
+            color: var(--text-secondary);
+            margin-top: 6px;
+            font-size: 14px;
+        }
+
+        .date {
+            background: #202020;
+            border: 1px solid var(--border);
+            padding: 11px 16px;
+            border-radius: 9px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .sidebar {
+            width: 250px;
+            min-width: 250px;
+            flex-shrink: 0;
+            background: var(--pm-bg-sidebar);
+            padding: 28px 18px;
+            border-right: 1px solid var(--pm-border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 42px;
+            padding: 0 5px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+
+        .logo h2 {
+            color: var(--pm-primary);
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 0 4px;
+        }
+
+        .logo span {
+            color: var(--pm-text-muted);
+            font-size: 12px;
+        }
+
+        .menu-title {
+            color: var(--pm-text-muted);
+            font-size: 12px;
+            font-weight: 800;
+            margin: 22px 0 12px;
+            padding-left: 12px;
+            letter-spacing: 1.3px;
+        }
+
+        .menu-links {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 13px;
+            border-radius: 9px;
+            color: var(--pm-text-secondary);
+            text-decoration: none;
+            transition: all .2s ease;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .menu-item span {
+            width: 22px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .menu-item:hover {
+            background: #252525;
+            color: var(--pm-primary);
+        }
+
+        .menu-item.active {
+            background: var(--pm-bg-hover);
+            color: var(--pm-primary);
+            border-color: rgba(245, 200, 76, .12);
+            font-weight: 700;
+        }
+
+        .backup-intro {
+            background: linear-gradient(110deg, #302817, #211E17);
+            border: 1px solid #574522;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .backup-intro h2 {
+            color: var(--primary);
+            font-size: 21px;
+            margin-bottom: 10px;
+        }
+
+        .backup-intro p {
+            color: #C4BDA9;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .backup-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .backup-card h3 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .backup-description {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 22px;
+        }
+
+        .tables-list {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .table-item {
+            background: #202020;
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 13px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .table-item span {
+            font-size: 18px;
+        }
+
+        .backup-button {
+            background: var(--primary);
+            color: #171717;
+            border: none;
+            border-radius: 9px;
+            padding: 14px 22px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .backup-button:hover {
+            background: #e6b83e;
+            transform: translateY(-2px);
+        }
+
+        .backup-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            display: none;
+            margin-top: 20px;
+            padding: 14px;
+            border-radius: 9px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .status.success {
+            display: block;
+            color: var(--success);
+            background: #163322;
+            border: 1px solid #285c3b;
+        }
+
+        .status.error {
+            display: block;
+            color: var(--danger);
+            background: #351b1b;
+            border: 1px solid #713333;
+        }
+
+        .status.loading {
+            display: block;
+            color: var(--primary);
+            background: #302817;
+            border: 1px solid #574522;
+        }
+
+        .backup-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .info-box {
+            background: #202020;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 17px;
+        }
+
+        .info-box span {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .info-box strong {
+            color: var(--primary);
+            font-size: 20px;
+        }
+
+        .warning {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-top: 18px;
+        }
+
+        /* Janela personalizada de confirmação da restauração */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, .78);
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .confirm-modal {
+            width: 100%;
+            max-width: 460px;
+            padding: 26px;
+            background: #1B1B1B;
+            border: 1px solid #574522;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+            animation: modalEntrada .18s ease-out;
+        }
+
+        @keyframes modalEntrada {
+            from { opacity: 0; transform: translateY(10px) scale(.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .confirm-modal h2 {
+            color: var(--primary);
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .confirm-modal p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.65;
+            margin-bottom: 12px;
+        }
+
+        .confirm-modal .modal-warning {
+            color: #D8C99F;
+            background: #302817;
+            border: 1px solid #574522;
+            border-radius: 9px;
+            padding: 11px 12px;
+            margin: 16px 0 22px;
+            font-size: 13px;
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .modal-button {
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 11px 17px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .modal-button.cancel {
+            color: var(--text-secondary);
+            background: #292929;
+            border-color: #444;
+        }
+
+        .modal-button.cancel:hover {
+            background: #353535;
+            color: var(--text-main);
+        }
+
+        .modal-button.confirm {
+            color: #171717;
+            background: var(--primary);
+        }
+
+        .modal-button.confirm:hover {
+            background: #e6b83e;
+            transform: translateY(-1px);
+        }
+
+        .modal-button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        @media (min-width: 1100px) {
+            .topbar h1 {
+                font-size: 32px;
+            }
+
+            .topbar p {
+                font-size: 15px;
+            }
+
+            .menu-item {
+                font-size: 15px;
+            }
+
+            .logo h2 {
+                font-size: 21px;
+            }
+
+            .logo span {
+                font-size: 14px;
+            }
+        }
+
+        @media (max-width: 750px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+                padding: 14px;
+                border-right: none;
+                border-bottom: 1px solid var(--pm-border);
+            }
+
+            .logo {
+                margin-bottom: 14px;
+            }
+
+            .menu-title {
+                display: none;
+            }
+
+            .menu-links {
+                flex-direction: row;
+                overflow-x: auto;
+                gap: 5px;
+                padding-bottom: 5px;
+                width: 100%;
+            }
+
+            .menu-item {
+                white-space: nowrap;
+                flex-shrink: 0;
+                padding: 10px;
+                font-size: 13px;
+            }
+
+            .main {
+                width: 100%;
+                padding: 20px 15px;
+            }
+
+            .topbar h1 {
+                font-size: 21px;
+            }
+
+            .date {
+                display: none;
+            }
+        }
+
+        @media (max-width: 430px) {
+            .tables-list {
+                grid-template-columns: 1fr;
+            }
+
+            .backup-info {
+                grid-template-columns: 1fr;
+            }
+
+            .backup-card {
+                padding: 18px;
+            }
+        }
+    </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+
+<body>
+
+<div class="container">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <img src="./images/favicon.png" alt="Paçoca Manager" class="logo-icon">
+            <div>
+                <h2>Paçoca Manager</h2>
+                <span>Gestão do seu negócio</span>
+            </div>
+        </div>
+
+        <p class="menu-title">MENU PRINCIPAL</p>
+
+        <nav class="menu-links">
+
+            <a href="./index.html" class="menu-item">
+                <span>📊</span> Dashboard
+            </a>
+
+            <a href="./vendas.html" class="menu-item">
+                <span>🛒</span> Vendas
+            </a>
+
+            <a href="./clientes.html" class="menu-item">
+                <span>👥</span> Clientes
+            </a>
+
+            <a href="./pagamentos.html" class="menu-item">
+                <span>💰</span> Pagamentos
+            </a>
+
+            <a href="./despesas.html" class="menu-item">
+                <span>🧾</span> Despesas
+            </a>
+
+            <p class="menu-title">GERENCIAMENTO</p>
+
+            <a href="./custos.html" class="menu-item">
+                <span>📦</span> Custos de produção
+            </a>
+
+            <a href="./relatorios.html" class="menu-item">
+                <span>📈</span> Relatórios
+            </a>
+
+            <a href="./backup.html" class="menu-item active">
+                <span>💾</span> Backup
+            </a>
+            <a href="./historico.html" class="menu-item">
+                <span>🕘</span> Histórico
+            </a>
+
+                    <a href="./notificacoes.html" class="menu-item">
+                <span>🔔</span> Notificações
+            </a>
+        </nav>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <h1>Backup dos dados</h1>
+                <p>Proteja as informações do seu negócio.</p>
+            </div>
+
+            <div class="date" id="currentDate"></div>
+        </header>
+
+        <section class="backup-intro">
+            <h2>💾 Mantenha seus dados protegidos!</h2>
+
+            <p>
+                Crie uma cópia de segurança das informações do Paçoca Manager.
+                Você poderá guardar esse arquivo no seu computador ou em outro
+                local seguro para utilizá-lo em uma futura recuperação.
+            </p>
+        </section>
+
+        <section class="backup-card">
+
+            <h3>Gerar novo backup</h3>
+
+            <p class="backup-description">
+                O backup reúne os registros das tabelas do sistema em um único
+                arquivo JSON, preservando os identificadores e os relacionamentos
+                entre os dados.
+            </p>
+
+            <div class="tables-list">
+
+                <div class="table-item">
+                    <span>👥</span> Clientes
+                </div>
+
+                <div class="table-item">
+                    <span>🛒</span> Vendas
+                </div>
+
+                <div class="table-item">
+                    <span>💰</span> Pagamentos
+                </div>
+
+                <div class="table-item">
+                    <span>🧾</span> Despesas
+                </div>
+
+                <div class="table-item">
+                    <span>📦</span> Custos de produção
+                </div>
+
+                <div class="table-item">
+                    <span>📋</span> Saldos iniciais
+                </div>
+
+                <div class="table-item">
+                    <span>💵</span> Pagamentos de saldos
+                </div>
+
+            </div>
+
+            <button class="backup-button" id="btnBackup" type="button">
+                💾 Baixar backup agora
+            </button>
+
+            <div class="status" id="backupStatus" role="status" aria-live="polite"></div>
+
+            <p class="warning">
+                Atenção: o arquivo contém informações do seu negócio e de seus
+                clientes. Guarde-o em um local seguro e não compartilhe com terceiros.
+            </p>
+
+        </section>
+
+        <section class="backup-card">
+
+            <h3>Informações do último backup</h3>
+
+            <p class="backup-description">
+                Informações da última exportação realizada nesta página.
+            </p>
+
+            <div class="backup-info">
+
+                <div class="info-box">
+                    <span>Última exportação</span>
+                    <strong id="ultimoBackup">Nenhuma</strong>
+                </div>
+
+                <div class="info-box">
+                    <span>Registros exportados</span>
+                    <strong id="totalRegistros">0</strong>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section class="backup-card">
+            <h3>Restaurar backup</h3>
+            <p class="backup-description">
+                Selecione um arquivo JSON exportado pelo Paçoca Manager para recuperar
+                os registros. A restauração atualiza registros com o mesmo identificador
+                e adiciona os que ainda não existem, sem apagar os demais dados da conta.
+            </p>
+
+            <div class="restore-controls" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+                <input id="arquivoBackup" type="file" accept=".json,application/json"
+                       style="max-width:100%; color:var(--text-secondary);">
+                <button class="backup-button" id="btnRestaurar" type="button">
+                    ♻️ Restaurar backup selecionado
+                </button>
+            </div>
+            <div class="status" id="restoreStatus" role="status" aria-live="polite"></div>
+            <p class="warning">
+                Recomendação: gere um backup dos dados atuais antes de restaurar.
+                Não feche esta página enquanto a recuperação estiver em andamento.
+            </p>
+        </section>
+
+    </main>
+
+</div>
+
+<div class="modal-overlay" id="modalConfirmacaoRestauracao"
+     role="dialog" aria-modal="true" aria-labelledby="tituloModalRestauracao"
+     aria-hidden="true">
+    <div class="confirm-modal">
+        <h2 id="tituloModalRestauracao">Confirmar restauração</h2>
+        <p>
+            Tem certeza de que deseja restaurar os dados deste backup?
+            Os registros com o mesmo identificador serão atualizados e os
+            registros que ainda não existem serão adicionados.
+        </p>
+        <div class="modal-warning">
+            Essa operação pode alterar os dados atuais da sua conta.
+            Recomendamos gerar um backup antes de continuar.
+        </div>
+        <div class="modal-actions">
+            <button class="modal-button cancel" id="btnCancelarRestauracao" type="button">
+                Cancelar
+            </button>
+            <button class="modal-button confirm" id="btnConfirmarRestauracao" type="button">
+                Sim, restaurar
+            </button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    (() => {
+        "use strict";
+
+        console.info("Paçoca Manager | Backup | versão com confirmação personalizada");
+
+        const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
+
+        const supabase = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY
+        );
+
+        const $ = (id) => document.getElementById(id);
+
+        const tabelasBackup = [
+            "clientes",
+            "custos_producao",
+            "despesas",
+            "pagamentos",
+            "saldos_iniciais",
+            "pagamentos_saldos_iniciais",
+            "vendas",
+            "historico_alteracoes"
+        ];
+
+        function mostrarStatus(mensagem, tipo) {
+            const status = $("backupStatus");
+
+            status.className = "status " + tipo;
+            status.textContent = mensagem;
+        }
+
+        function formatarData(data) {
+            return data.toLocaleString("pt-BR", {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+        }
+
+        async function buscarTodosRegistros(tabela) {
+            const registros = [];
+            const tamanhoPagina = 1000;
+
+            for (let inicio = 0; ; inicio += tamanhoPagina) {
+
+                const { data, error } = await supabase
+                    .from(tabela)
+                    .select("*")
+                    .range(inicio, inicio + tamanhoPagina - 1);
+
+                if (error) {
+                    throw new Error(
+                        "Erro ao consultar a tabela " + tabela + ": " + error.message
+                    );
+                }
+
+                registros.push(...(data || []));
+
+                if (!data || data.length < tamanhoPagina) {
+                    break;
+                }
+            }
+
+            return registros;
+        }
+
+        function baixarArquivo(backup) {
+            const conteudo = JSON.stringify(backup, null, 2);
+
+            const arquivo = new Blob(
+                [conteudo],
+                { type: "application/json;charset=utf-8" }
+            );
+
+            const url = URL.createObjectURL(arquivo);
+
+            const link = document.createElement("a");
+
+            const agora = new Date();
+
+            const dataArquivo = [
+                agora.getFullYear(),
+                String(agora.getMonth() + 1).padStart(2, "0"),
+                String(agora.getDate()).padStart(2, "0")
+            ].join("-");
+
+            const horaArquivo = [
+                String(agora.getHours()).padStart(2, "0"),
+                String(agora.getMinutes()).padStart(2, "0")
+            ].join("-");
+
+            link.href = url;
+            link.download = "pacoca-manager-backup-" +
+                dataArquivo + "-" + horaArquivo + ".json";
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        async function gerarBackup() {
+
+            const botao = $("btnBackup");
+
+            botao.disabled = true;
+            botao.textContent = "⏳ Gerando backup...";
+
+            mostrarStatus(
+                "Consultando os dados do sistema. Aguarde...",
+                "loading"
+            );
+
+            try {
+
+                const { data: usuarioData, error: usuarioErro } =
+                    await supabase.auth.getUser();
+
+                if (usuarioErro || !usuarioData.user) {
+                    throw new Error("Sua sessão expirou. Entre novamente no sistema.");
+                }
+
+                const dados = {};
+                let totalRegistros = 0;
+
+                for (const tabela of tabelasBackup) {
+
+                    mostrarStatus(
+                        "Exportando tabela: " + tabela + "...",
+                        "loading"
+                    );
+
+                    const registros = await buscarTodosRegistros(tabela);
+
+                    dados[tabela] = registros;
+                    totalRegistros += registros.length;
+                }
+
+                const backup = {
+                    aplicativo: "Paçoca Manager",
+                    tipo: "backup_completo",
+                    versao: 2,
+                    data_backup: new Date().toISOString(),
+                    usuario_id: usuarioData.user.id,
+                    total_registros: totalRegistros,
+                    tabelas: dados
+                };
+
+                baixarArquivo(backup);
+
+                const agora = new Date();
+
+                $("ultimoBackup").textContent = formatarData(agora);
+                $("totalRegistros").textContent =
+                    totalRegistros.toLocaleString("pt-BR");
+
+                mostrarStatus(
+                    "Backup gerado! Foram exportados " +
+                    totalRegistros.toLocaleString("pt-BR") +
+                    " registros. Confira se o arquivo foi baixado pelo navegador.",
+                    "success"
+                );
+
+            } catch (erro) {
+
+                console.error("Erro ao gerar backup:", erro);
+
+                mostrarStatus(
+                    "Não foi possível gerar o backup: " + erro.message,
+                    "error"
+                );
+
+            } finally {
+
+                botao.disabled = false;
+                botao.textContent = "💾 Baixar backup agora";
+
+            }
+        }
+
+
+        function mostrarStatusRestauracao(mensagem, tipo) {
+            const status = $("restoreStatus");
+            status.className = "status " + tipo;
+            status.textContent = mensagem;
+        }
+
+        const ordemRestauracao = [
+            "clientes",
+            "custos_producao",
+            "despesas",
+            "saldos_iniciais",
+            "vendas",
+            "pagamentos_saldos_iniciais",
+            "pagamentos",
+            "historico_alteracoes"
+        ];
+
+        function abrirModalRestauracao() {
+            const modal = $("modalConfirmacaoRestauracao");
+            modal.classList.add("open");
+            modal.setAttribute("aria-hidden", "false");
+            $("btnCancelarRestauracao").focus();
+        }
+
+        function fecharModalRestauracao() {
+            const modal = $("modalConfirmacaoRestauracao");
+            modal.classList.remove("open");
+            modal.setAttribute("aria-hidden", "true");
+        }
+
+        function solicitarRestauracao() {
+            const arquivo = $("arquivoBackup").files[0];
+
+            if (!arquivo) {
+                mostrarStatusRestauracao(
+                    "Selecione primeiro um arquivo de backup JSON.",
+                    "error"
+                );
+                return;
+            }
+
+            abrirModalRestauracao();
+        }
+
+        async function restaurarBackup() {
+            const botao = $("btnRestaurar");
+            const botaoConfirmar = $("btnConfirmarRestauracao");
+            const botaoCancelar = $("btnCancelarRestauracao");
+            const arquivo = $("arquivoBackup").files[0];
+
+            fecharModalRestauracao();
+
+            if (!arquivo) {
+                mostrarStatusRestauracao(
+                    "Selecione primeiro um arquivo de backup JSON.",
+                    "error"
+                );
+                return;
+            }
+
+            botao.disabled = true;
+            botaoConfirmar.disabled = true;
+            botaoCancelar.disabled = true;
+            botao.textContent = "⏳ Restaurando...";
+            mostrarStatusRestauracao("Lendo e validando o arquivo...", "loading");
+
+            let totalRestaurado = 0;
+            let tabelaAtual = "validação";
+
+            try {
+                const { data: usuarioData, error: usuarioErro } =
+                    await supabase.auth.getUser();
+
+                if (usuarioErro || !usuarioData.user) {
+                    throw new Error("Sua sessão expirou. Entre novamente no sistema.");
+                }
+
+                const conteudo = await arquivo.text();
+                let backup;
+
+                try {
+                    backup = JSON.parse(conteudo);
+                } catch {
+                    throw new Error("O arquivo selecionado não contém um JSON válido.");
+                }
+
+                if (!backup || backup.aplicativo !== "Paçoca Manager" ||
+                    backup.tipo !== "backup_completo" ||
+                    ![1, 2].includes(Number(backup.versao)) ||
+                    !backup.tabelas || typeof backup.tabelas !== "object") {
+                    throw new Error("Este arquivo não é um backup compatível do Paçoca Manager.");
+                }
+
+                if (backup.usuario_id !== usuarioData.user.id) {
+                    throw new Error(
+                        "Este backup pertence a outra conta. Entre na conta que o gerou para restaurá-lo."
+                    );
+                }
+
+                const tabelasObrigatorias = [
+                    "clientes",
+                    "custos_producao",
+                    "despesas",
+                    "pagamentos",
+                    "saldos_iniciais",
+                    "pagamentos_saldos_iniciais",
+                    "vendas"
+                ];
+
+                for (const tabela of tabelasObrigatorias) {
+                    if (!Array.isArray(backup.tabelas[tabela])) {
+                        throw new Error(
+                            "O backup está incompleto: não foi encontrada a lista da tabela " +
+                            tabela + "."
+                        );
+                    }
+                }
+
+                if (Number(backup.versao) >= 2 &&
+                    !Array.isArray(backup.tabelas.historico_alteracoes)) {
+                    throw new Error(
+                        "O backup versão 2 não contém o histórico de alterações."
+                    );
+                }
+
+                /*
+                 * Valida todos os registros antes de gravar qualquer tabela.
+                 * Assim, erros de estrutura ou vínculo são detectados antes
+                 * de iniciar a restauração.
+                 */
+                for (const tabela of ordemRestauracao) {
+                    const registros = backup.tabelas[tabela] || [];
+
+                    if (!Array.isArray(registros)) {
+                        throw new Error(
+                            "A lista da tabela " + tabela + " não é válida."
+                        );
+                    }
+
+                    for (const registro of registros) {
+                        if (!registro || typeof registro !== "object" ||
+                            Array.isArray(registro)) {
+                            throw new Error(
+                                "O backup contém um registro inválido na tabela " +
+                                tabela + "."
+                            );
+                        }
+
+                        if (!registro.id) {
+                            throw new Error(
+                                "Foi encontrado um registro sem identificador na tabela " +
+                                tabela + "."
+                            );
+                        }
+
+                        if (registro.user_id !== usuarioData.user.id) {
+                            throw new Error(
+                                "O backup contém um registro sem vínculo válido com sua conta na tabela " +
+                                tabela + ". Nenhum dado foi restaurado."
+                            );
+                        }
+                    }
+                }
+
+                for (const tabela of ordemRestauracao) {
+                    const registros = backup.tabelas[tabela] || [];
+                    if (!registros.length) continue;
+
+                    tabelaAtual = tabela;
+
+                    mostrarStatusRestauracao(
+                        "Restaurando " + tabela + " (" +
+                        registros.length.toLocaleString("pt-BR") +
+                        " registros)...",
+                        "loading"
+                    );
+
+                    for (let inicio = 0; inicio < registros.length; inicio += 200) {
+                        const loteOriginal = registros.slice(inicio, inicio + 200);
+
+                        /*
+                         * custo_pacote é uma coluna gerada pelo banco na tabela
+                         * custos_producao. O PostgreSQL não permite enviar um
+                         * valor explícito para ela; por isso, removemos a
+                         * propriedade e deixamos o banco calculá-la.
+                         */
+                        const lote = loteOriginal.map((registro) => {
+                            const copia = { ...registro };
+
+                            if (tabela === "custos_producao") {
+                                delete copia.custo_pacote;
+                            }
+
+                            return copia;
+                        });
+
+                        const { error } = await supabase
+                            .from(tabela)
+                            .upsert(lote, { onConflict: "id" });
+
+                        if (error) {
+                            throw new Error(
+                                "Falha ao restaurar " + tabela + ": " +
+                                error.message +
+                                ". " + totalRestaurado.toLocaleString("pt-BR") +
+                                " registros de tabelas anteriores foram processados. " +
+                                "A restauração não foi concluída por completo."
+                            );
+                        }
+
+                        totalRestaurado += lote.length;
+                    }
+                }
+
+                mostrarStatusRestauracao(
+                    "Restauração concluída! " +
+                    totalRestaurado.toLocaleString("pt-BR") +
+                    " registros foram restaurados/processados em todas as tabelas do backup. " +
+                    "Atualize as outras páginas para visualizar os dados.",
+                    "success"
+                );
+
+            } catch (erro) {
+                console.error("Erro ao restaurar backup:", erro);
+
+                mostrarStatusRestauracao(
+                    "Não foi possível concluir a restauração: " + erro.message,
+                    "error"
+                );
+            } finally {
+                botao.disabled = false;
+                botaoConfirmar.disabled = false;
+                botaoCancelar.disabled = false;
+                botao.textContent = "♻️ Restaurar backup selecionado";
+            }
+        }
+
+        async function iniciar() {
+
+            $("currentDate").textContent =
+                new Date().toLocaleDateString("pt-BR", {
+                    day: "2-digit",
+                    month: "long",
+                    year: "numeric"
+                });
+
+            const { data, error } = await supabase.auth.getSession();
+
+            if (error || !data.session) {
+                window.location.replace("./login.html");
+                return;
+            }
+
+            $("btnBackup").addEventListener("click", gerarBackup);
+
+            /*
+             * Captura o clique antes de qualquer handler do botão. Isso também
+             * impede que um onclick/listener antigo, caso exista no HTML servido,
+             * abra a confirmação nativa do navegador.
+             */
+            document.addEventListener("click", (evento) => {
+                const botaoRestaurar = evento.target.closest("#btnRestaurar");
+                if (!botaoRestaurar) return;
+
+                evento.preventDefault();
+                evento.stopPropagation();
+                evento.stopImmediatePropagation();
+                solicitarRestauracao();
+            }, true);
+
+            $("btnCancelarRestauracao").addEventListener("click", fecharModalRestauracao);
+            $("btnConfirmarRestauracao").addEventListener("click", restaurarBackup);
+
+            $("modalConfirmacaoRestauracao").addEventListener("click", (evento) => {
+                if (evento.target === $("modalConfirmacaoRestauracao")) {
+                    fecharModalRestauracao();
+                }
+            });
+
+            document.addEventListener("keydown", (evento) => {
+                if (evento.key === "Escape" &&
+                    $("modalConfirmacaoRestauracao").classList.contains("open")) {
+                    fecharModalRestauracao();
+                }
+            });
+
+            supabase.auth.onAuthStateChange((evento) => {
+                if (evento === "SIGNED_OUT") {
+                    window.location.replace("./login.html");
+                }
+            });
+        }
+
+        iniciar();
+
+    })();
+</script>
+
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

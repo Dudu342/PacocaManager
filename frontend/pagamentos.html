@@ -1,0 +1,774 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101010">
+  <title>Pagamentos | Paçoca Manager</title>
+  <link rel="icon" type="image/png" href="./images/favicon.png">
+  <link rel="stylesheet" href="./css/identidade-visual.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+    body{background:#101010;color:#f5f5f5;min-height:100vh}
+    .layout{display:flex;min-height:100vh}
+    .main{flex:1;padding:35px;min-width:0}
+    .header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px;flex-wrap:wrap}
+    .header h1{font-size:28px;margin-bottom:6px}.header p{color:#888;font-size:15px}.gold{color:#F5C84C}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:25px}
+    .stat-card{background:#191919;border:1px solid #2a2a2a;border-radius:13px;padding:22px}
+    .stat-card span{color:#888;font-size:14px}.stat-card h2{margin-top:12px;font-size:25px;color:#F5C84C;overflow-wrap:anywhere}
+    .content-grid{display:grid;grid-template-columns:minmax(300px,390px) minmax(0,1fr);gap:20px;align-items:start}
+    .panel{background:#191919;border:1px solid #2a2a2a;border-radius:13px;padding:24px;min-width:0}
+    .panel h2{font-size:18px;margin-bottom:7px}.panel-description{color:#888;font-size:14px;margin-bottom:24px}
+    .field{margin-bottom:17px}label{display:block;color:#bbb;font-size:14px;margin-bottom:8px}
+    input,select,textarea{width:100%;min-width:0;padding:12px 13px;background:#101010;border:1px solid #363636;border-radius:8px;color:white;outline:none;font-size:15px}
+    textarea{resize:vertical;min-height:75px}input:focus,select:focus,textarea:focus{border-color:#F5C84C}select option{background:#191919}
+    .summary{background:#242015;border:1px solid #514322;padding:15px;border-radius:9px;margin:20px 0}
+    .summary-line{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;font-size:14px;color:#bbb}.summary-line:last-child{margin-bottom:0}
+    .summary-line strong{color:#F5C84C;text-align:right}
+    .btn{width:100%;border:none;border-radius:8px;padding:13px;background:#F5C84C;color:#17130a;font-weight:800;font-size:15px;cursor:pointer;transition:.2s}
+    .btn:hover{background:#efc45f}.btn:disabled{opacity:.5;cursor:not-allowed}
+    .history-header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+    .history-header input{max-width:240px}.table-container{width:100%;min-width:0;overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:680px}th{color:#888;font-size:12px;text-align:left;padding:13px 10px;border-bottom:1px solid #333;text-transform:uppercase;letter-spacing:.5px}
+    td{padding:15px 10px;border-bottom:1px solid #292929;font-size:14px;color:#ddd}tr:last-child td{border-bottom:none}
+    .btn-pagamento-acao{border:1px solid #444;background:#202020;color:#eee;border-radius:6px;padding:7px 9px;margin:2px;cursor:pointer}.btn-pagamento-acao.perigo{border-color:#713838;color:#ff9b9b}.acoes-pagamento{white-space:nowrap}
+    .value{color:#F5C84C;font-weight:bold}.method,.origin{display:inline-block;padding:5px 9px;border-radius:6px;background:#292929;color:#ddd;font-size:12px}
+    .origin.initial{background:#332b18;color:#F5C84C}.empty{text-align:center;padding:35px 10px;color:#777;font-size:14px}
+    .message{display:none;padding:12px;border-radius:8px;margin-bottom:15px;font-size:14px}.message.success{display:block;background:#173321;color:#8be0a5;border:1px solid #285b39}.message.error{display:block;background:#391b1b;color:#ff9999;border:1px solid #653030}
+    .refresh{background:transparent;border:1px solid #444;color:#ddd;border-radius:7px;padding:9px 13px;cursor:pointer}.refresh:hover{border-color:#F5C84C;color:#F5C84C}
+    .hint{color:#777;font-size:12px;margin-top:6px}.mascot-empty-art{display:block;width:110px;height:98px;max-width:35%;object-fit:contain;margin:0 auto 8px}
+    .mascot-empty-copy{display:flex;flex-direction:column;align-items:center;gap:4px;white-space:normal;line-height:1.45}.mascot-empty-copy strong{color:#f0c45a;font-size:14px}.mascot-empty-copy span{color:#aaa;font-size:13px}
+    .mascot-message-art{width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-right:7px}
+
+    /* CONFIRMAÇÃO DE EXCLUSÃO */
+    .modal-overlay{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);align-items:center;justify-content:center;padding:18px}
+    .modal-overlay.ativo{display:flex}
+    .modal-confirmacao{width:100%;max-width:430px;background:#191919;border:1px solid #383838;border-radius:13px;padding:25px;box-shadow:0 15px 45px rgba(0,0,0,.5);animation:aparecerModal .18s ease-out}
+    @keyframes aparecerModal{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .modal-confirmacao h2{font-size:20px;margin-bottom:12px;color:#F5C84C}
+    .modal-confirmacao p{font-size:14px;color:#bbb;line-height:1.6;margin-bottom:12px}
+    .modal-detalhes{background:#101010;border:1px solid #303030;border-radius:8px;padding:13px;margin:15px 0;color:#ddd;font-size:14px;line-height:1.7}
+    .modal-detalhes strong{color:#F5C84C}
+    .modal-aviso{color:#999!important;font-size:13px!important}
+    .modal-acoes{display:flex;gap:10px;margin-top:20px}
+    .modal-acoes button{flex:1;border-radius:8px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;transition:.2s}
+    .btn-modal-cancelar{background:#252525;border:1px solid #444;color:#ddd}
+    .btn-modal-cancelar:hover{background:#303030}
+    .btn-modal-excluir{background:#8f3030;border:1px solid #a94444;color:#fff}
+    .btn-modal-excluir:hover{background:#a33a3a}
+    .modal-acoes button:disabled{opacity:.5;cursor:not-allowed}
+
+    /* MENU LATERAL ORIGINAL DO PACOCA MANAGER */
+    .sidebar{width:250px;min-width:250px;flex-shrink:0;background:var(--pm-bg-sidebar);padding:28px 18px;border-right:1px solid var(--pm-border);display:flex;flex-direction:column}
+    .sidebar .logo{display:flex;align-items:center;gap:12px;margin-bottom:42px;padding:0 5px}.sidebar .logo-icon{width:48px;height:48px;object-fit:contain;flex-shrink:0}
+    .sidebar .logo h2{color:var(--pm-primary);font-size:18px;font-weight:800;margin:0 0 4px}.sidebar .logo span{color:var(--pm-text-muted);font-size:12px}
+    .sidebar .menu-title{color:var(--pm-text-muted);font-size:12px;font-weight:800;margin:22px 0 12px;padding-left:12px;letter-spacing:1.3px}
+    .sidebar .menu-links{display:flex;flex-direction:column;gap:5px}.sidebar .menu-item{display:flex;align-items:center;gap:12px;padding:12px 13px;border-radius:9px;color:var(--pm-text-secondary);text-decoration:none;transition:all .2s ease;font-size:14px;font-weight:500;border:1px solid transparent}
+    .sidebar .menu-item span{width:22px;text-align:center;font-size:17px}.sidebar .menu-item:hover{background:#252525;color:var(--pm-primary)}
+    .sidebar .menu-item.active{background:var(--pm-bg-hover);color:var(--pm-primary);border-color:rgba(245,200,76,.12);font-weight:700}
+    @media(max-width:1050px){.content-grid{grid-template-columns:minmax(0,1fr)}}
+    @media(max-width:750px){.layout{flex-direction:column;width:100%}.main{width:100%;min-width:0;padding:16px}.header{margin-bottom:22px}.header h1{font-size:24px}.header p{font-size:14px;line-height:1.5}
+      .stats{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:18px}.stat-card{padding:17px}.stat-card h2{font-size:22px;margin-top:8px}.content-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+      .panel{width:100%;min-width:0;padding:17px;border-radius:11px}.panel h2{font-size:17px}.panel-description{font-size:13px;line-height:1.5;margin-bottom:19px}.field{margin-bottom:15px}
+      input,select,textarea{font-size:16px;padding:13px}.summary{padding:13px;margin:17px 0}.summary-line{font-size:13px;gap:8px}.btn{padding:14px;font-size:15px}
+      .history-header{flex-direction:column;align-items:stretch;gap:13px;margin-bottom:16px}.history-header>div{width:100%}.history-header h2{line-height:1.4}.refresh{width:100%;padding:12px}.history-header+.field{margin-bottom:14px}.history-header+.field input{max-width:none;width:100%}
+      .table-container{width:100%;min-width:0;overflow:visible}.table-container table{display:block;width:100%;min-width:0;border-collapse:separate}.table-container thead{display:none}.table-container tbody{display:flex;flex-direction:column;gap:12px;width:100%}
+      .table-container tbody tr.payment-row{display:block;width:100%;background:#141414;border:1px solid #303030;border-radius:10px;padding:7px 13px}.table-container tbody tr.payment-row td{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 0;border-bottom:1px solid #292929;font-size:14px;text-align:right}
+      .table-container tbody tr.payment-row td::before{content:attr(data-label);color:#888;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;text-align:left;flex-shrink:0}.table-container tbody tr.payment-row td:first-child{color:#fff;font-weight:700}
+      .table-container tbody tr.payment-row td:last-child{border-bottom:none}.table-container tbody tr.payment-row td.value{color:#F5C84C;font-size:15px;font-weight:800}.method,.origin{font-size:12px}.table-container tbody tr.empty-row{display:block;width:100%}.table-container tbody tr.empty-row td{display:block;width:100%;padding:25px 10px;text-align:center;border:none}
+      .message{line-height:1.5}.sidebar{width:100%;min-width:0;padding:14px;border-right:none;border-bottom:1px solid var(--pm-border)}.sidebar .logo{margin-bottom:14px}.sidebar .menu-title{display:none}
+      .sidebar .menu-links{flex-direction:row;overflow-x:auto;gap:5px;padding-bottom:5px;width:100%}.sidebar .menu-item{white-space:nowrap;flex-shrink:0;padding:10px;font-size:13px}.mascot-empty-art{width:90px;height:82px}.mascot-empty-copy strong{font-size:13px}.mascot-empty-copy span{font-size:12px}.mascot-message-art{width:30px;height:30px}
+      .modal-confirmacao{padding:20px}.modal-acoes{flex-direction:column-reverse}.modal-acoes button{width:100%}}
+    @media(max-width:360px){.mascot-empty-art{width:78px;height:72px}}
+    @media(min-width:1100px){.header h1{font-size:32px!important}.header p{font-size:15px!important}.stat-card span{font-size:15px!important}.stat-card h2{font-size:29px!important}.panel h2{font-size:20px!important}.panel-description{font-size:15px!important}label{font-size:15px!important}input,select,textarea{font-size:15px!important}th{font-size:14px!important}td{font-size:15px!important}.sidebar .logo h2{font-size:21px}.sidebar .logo span{font-size:14px}.sidebar .menu-title{font-size:13px}.sidebar .menu-item{font-size:15px}.sidebar .menu-item span{font-size:18px}}
+  </style>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <meta name="theme-color" content="#111111">
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo"><img src="./images/favicon.png" alt="Paçoca Manager" class="logo-icon"><div><h2>Paçoca Manager</h2><span>Gestão do seu negócio</span></div></div>
+    <p class="menu-title">MENU PRINCIPAL</p>
+    <nav class="menu-links">
+      <a href="./index.html" class="menu-item"><span>📊</span> Dashboard</a>
+      <a href="./vendas.html" class="menu-item"><span>🛒</span> Vendas</a>
+      <a href="./clientes.html" class="menu-item"><span>👥</span> Clientes</a>
+      <a href="./pagamentos.html" class="menu-item active"><span>💰</span> Pagamentos</a>
+      <a href="./despesas.html" class="menu-item"><span>🧾</span> Despesas</a>
+      <p class="menu-title">GERENCIAMENTO</p>
+      <a href="./custos.html" class="menu-item"><span>📦</span> Custos de produção</a>
+      <a href="./relatorios.html" class="menu-item"><span>📈</span> Relatórios</a>
+            <a href="./backup.html" class="menu-item">
+                <span>💾</span> Backup
+            </a>
+            <a href="./historico.html" class="menu-item">
+                <span>🕘</span> Histórico
+            </a>
+                <a href="./notificacoes.html" class="menu-item">
+                <span>🔔</span> Notificações
+            </a>
+        </nav>
+  </aside>
+  <main class="main">
+    <header class="header"><div><h1>Controle de <span class="gold">Pagamentos</span></h1><p>Registre recebimentos e acompanhe os valores pendentes.</p></div></header>
+    <section class="stats">
+      <div class="stat-card"><span>Total recebido</span><h2 id="totalRecebido">R$ 0,00</h2></div>
+      <div class="stat-card"><span>Pagamentos registrados</span><h2 id="totalPagamentos">0</h2></div>
+      <div class="stat-card"><span>Total a receber</span><h2 id="totalPendente">R$ 0,00</h2></div>
+    </section>
+    <section class="content-grid">
+      <div class="panel">
+        <h2 id="formPagamentoTitulo">➕ Registrar pagamento</h2><p class="panel-description" id="formPagamentoDescricao">Selecione uma venda ou dívida inicial e informe o valor recebido.</p>
+        <div id="mensagem" class="message" role="status" aria-live="polite"></div>
+        <form id="formPagamento">
+          <input type="hidden" id="pagamentoEditando" value=""><input type="hidden" id="pagamentoTipoEditando" value="">
+          <div class="field"><label for="venda">Venda ou dívida</label><select id="venda" required><option value="">Carregando...</option></select><p class="hint">Aparecem somente vendas e saldos com valor pendente de clientes ativos.</p></div>
+          <div class="summary">
+            <div class="summary-line"><span>Valor original</span><strong id="valorVenda">R$ 0,00</strong></div>
+            <div class="summary-line"><span>Já recebido</span><strong id="valorRecebido">R$ 0,00</strong></div>
+            <div class="summary-line"><span>Falta receber</span><strong id="valorRestante">R$ 0,00</strong></div>
+          </div>
+          <div class="field"><label for="valorPago">Valor recebido (R$)</label><input type="text" id="valorPago" data-moeda="2" inputmode="numeric" autocomplete="off" value="0,00" required></div>
+          <div class="field"><label for="formaPagamento">Forma de pagamento</label><select id="formaPagamento" required><option value="">Selecione</option><option value="DINHEIRO">Dinheiro</option><option value="PIX">Pix</option></select></div>
+          <div class="field"><label for="observacoes">Observações (opcional)</label><textarea id="observacoes" maxlength="500" placeholder="Ex.: Segunda parte do pagamento."></textarea></div>
+          <button type="submit" class="btn" id="btnSalvar">Registrar pagamento</button>
+          <button type="button" class="refresh" id="btnCancelarEdicaoPagamento" style="display:none;width:100%;margin-top:8px;">Cancelar edição</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="history-header"><div><h2>📋 Histórico de pagamentos</h2><p class="panel-description" style="margin-bottom:0">Todos os recebimentos registrados.</p></div><button class="refresh" type="button" id="btnAtualizar">↻ Atualizar</button></div>
+        <div class="field"><input type="text" id="busca" placeholder="Buscar por cliente, origem, forma ou descrição..."></div>
+        <div class="table-container"><table><thead><tr><th>Cliente</th><th>Origem</th><th>Data</th><th>Forma</th><th>Descrição</th><th>Valor recebido</th><th>Ações</th></tr></thead><tbody id="tabelaPagamentos"><tr class="empty-row"><td colspan="7" class="empty">Carregando pagamentos...</td></tr></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODAL DE CONFIRMAÇÃO DE EXCLUSÃO -->
+<div class="modal-overlay" id="modalExcluirPagamento" role="presentation">
+  <div class="modal-confirmacao" role="dialog" aria-modal="true" aria-labelledby="tituloModalExcluirPagamento">
+    <h2 id="tituloModalExcluirPagamento">Excluir pagamento?</h2>
+    <p>Tem certeza de que deseja excluir este pagamento?</p>
+    <div class="modal-detalhes" id="detalhesPagamentoExclusao"></div>
+    <p class="modal-aviso">Essa ação não poderá ser desfeita. O saldo pendente será recalculado automaticamente.</p>
+    <div class="modal-acoes">
+      <button type="button" class="btn-modal-cancelar" id="btnCancelarExclusaoPagamento">Cancelar</button>
+      <button type="button" class="btn-modal-excluir" id="btnConfirmarExclusaoPagamento">Confirmar exclusão</button>
+    </div>
+  </div>
+</div>
+
+<script src="./js/mascara-moeda.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  'use strict';
+
+  const SUPABASE_URL = 'https://szsogsjfcyjlfdvfwvad.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc';
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  let vendas = [];
+  let pagamentos = [];
+  let saldosIniciais = [];
+  let pagamentosIniciais = [];
+  let clientes = [];
+  let opcoes = [];
+
+  // Guarda o pagamento que está aguardando confirmação.
+  let pagamentoSelecionadoParaExcluir = null;
+
+  const $ = id => document.getElementById(id);
+  const moeda = valor => Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const escapar = texto => String(texto ?? '').replace(/[&<>"']/g, caractere => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+  }[caractere]));
+
+  function mostrarMensagem(texto, tipo) {
+    const elemento = $('mensagem');
+    elemento.replaceChildren();
+    elemento.className = 'message ' + tipo;
+
+    if (tipo === 'success') {
+      const imagem = document.createElement('img');
+      imagem.src = './images/mascote-comemorando.png';
+      imagem.alt = 'Paçoquinha comemorando';
+      imagem.className = 'mascot-message-art';
+      elemento.appendChild(imagem);
+    }
+
+    elemento.appendChild(document.createTextNode(texto));
+    window.setTimeout(() => { elemento.className = 'message'; }, 5000);
+  }
+
+  function lerValorMoeda(id) {
+    if (typeof window.lerMoeda === 'function') {
+      const valor = window.lerMoeda(id);
+      if (Number.isFinite(valor)) return valor;
+    }
+
+    const texto = $(id).value.trim().replace(/\s/g, '');
+    if (!texto) return 0;
+
+    const normalizado = texto.includes(',')
+            ? texto.replace(/\./g, '').replace(',', '.')
+            : texto;
+
+    return Number(normalizado);
+  }
+
+  function formatarData(data) {
+    if (!data) return '—';
+    const dataConvertida = new Date(data);
+    return Number.isNaN(dataConvertida.getTime())
+            ? '—'
+            : dataConvertida.toLocaleString('pt-BR', {
+              day: '2-digit', month: '2-digit', year: 'numeric',
+              hour: '2-digit', minute: '2-digit'
+            });
+  }
+
+  function nomeCliente(id) {
+    return clientes.find(cliente => cliente.id === id)?.nome || 'Cliente não identificado';
+  }
+
+  function clienteAtivo(id) {
+    return clientes.some(cliente => cliente.id === id && cliente.ativo === true);
+  }
+
+  function totalPagoVenda(id) {
+    return pagamentos
+            .filter(pagamento => pagamento.venda_id === id)
+            .reduce((total, pagamento) => total + Number(pagamento.valor_pago || 0), 0);
+  }
+
+  function totalPagoSaldo(id) {
+    return pagamentosIniciais
+            .filter(pagamento => pagamento.saldo_inicial_id === id)
+            .reduce((total, pagamento) => total + Number(pagamento.valor_pago || 0), 0);
+  }
+
+  function pendenteVenda(venda) {
+    return Math.max(0, Number(venda.valor_total || 0) - totalPagoVenda(venda.id));
+  }
+
+  function pendenteSaldo(saldo) {
+    return Math.max(0, Number(saldo.valor_inicial || 0) - totalPagoSaldo(saldo.id));
+  }
+
+  function encontrarOpcao(valor) {
+    return opcoes.find(opcao => opcao.value === valor);
+  }
+
+  function atualizarResumo() {
+    const item = encontrarOpcao($('venda').value);
+    $('valorVenda').textContent = moeda(item?.total || 0);
+    $('valorRecebido').textContent = moeda(item?.recebido || 0);
+    $('valorRestante').textContent = moeda(item?.restante || 0);
+    $('valorPago').placeholder = item ? 'Máximo: ' + moeda(item.restante) : '';
+  }
+
+  function carregarOpcoes() {
+    const select = $('venda');
+    const selecionado = select.value;
+    opcoes = [];
+
+    vendas.forEach(venda => {
+      if (!clienteAtivo(venda.cliente_id)) return;
+
+      const recebido = totalPagoVenda(venda.id);
+      const restante = Math.max(0, Number(venda.valor_total || 0) - recebido);
+
+      if (restante > 0.001) {
+        opcoes.push({
+          value: 'venda:' + venda.id,
+          tipo: 'venda',
+          id: venda.id,
+          clienteId: venda.cliente_id,
+          total: Number(venda.valor_total || 0),
+          recebido,
+          restante,
+          label: nomeCliente(venda.cliente_id) + ' | Venda | ' +
+                  moeda(venda.valor_total) + ' | Falta: ' + moeda(restante)
+        });
+      }
+    });
+
+    saldosIniciais.forEach(saldo => {
+      if (!clienteAtivo(saldo.cliente_id)) return;
+
+      const recebido = totalPagoSaldo(saldo.id);
+      const restante = Math.max(0, Number(saldo.valor_inicial || 0) - recebido);
+
+      if (restante > 0.001) {
+        opcoes.push({
+          value: 'saldo:' + saldo.id,
+          tipo: 'saldo',
+          id: saldo.id,
+          clienteId: saldo.cliente_id,
+          total: Number(saldo.valor_inicial || 0),
+          recebido,
+          restante,
+          label: nomeCliente(saldo.cliente_id) + ' | Dívida inicial | ' +
+                  moeda(saldo.valor_inicial) + ' | Falta: ' + moeda(restante)
+        });
+      }
+    });
+
+    select.replaceChildren();
+    const primeiraOpcao = document.createElement('option');
+    primeiraOpcao.value = '';
+    primeiraOpcao.textContent = opcoes.length ? 'Selecione uma venda ou dívida' : 'Nenhum valor pendente';
+    select.appendChild(primeiraOpcao);
+
+    opcoes.forEach(opcao => {
+      const elemento = document.createElement('option');
+      elemento.value = opcao.value;
+      elemento.textContent = opcao.label;
+      select.appendChild(elemento);
+    });
+
+    if (opcoes.some(opcao => opcao.value === selecionado)) {
+      select.value = selecionado;
+    }
+
+    atualizarResumo();
+  }
+
+  function atualizarIndicadores() {
+    const todosPagamentos = [...pagamentos, ...pagamentosIniciais];
+
+    const recebido = todosPagamentos.reduce(
+            (total, pagamento) => total + Number(pagamento.valor_pago || 0), 0
+    );
+
+    const pendenteVendas = vendas
+            .filter(venda => clienteAtivo(venda.cliente_id))
+            .reduce((total, venda) => total + pendenteVenda(venda), 0);
+
+    const pendenteSaldos = saldosIniciais
+            .filter(saldo => clienteAtivo(saldo.cliente_id))
+            .reduce((total, saldo) => total + pendenteSaldo(saldo), 0);
+
+    const pendente = pendenteVendas + pendenteSaldos;
+
+    $('totalRecebido').textContent = moeda(recebido);
+    $('totalPagamentos').textContent = todosPagamentos.length;
+    $('totalPendente').textContent = moeda(pendente);
+  }
+
+  function normalizarHistorico() {
+    const pagamentosDeVendas = pagamentos.map(pagamento => {
+      const venda = vendas.find(item => item.id === pagamento.venda_id);
+      return {
+        ...pagamento,
+        tipo: 'venda',
+        nome: nomeCliente(venda?.cliente_id),
+        origem: 'Venda'
+      };
+    });
+
+    const pagamentosDeSaldos = pagamentosIniciais.map(pagamento => {
+      const saldo = saldosIniciais.find(item => item.id === pagamento.saldo_inicial_id);
+      return {
+        ...pagamento,
+        tipo: 'saldo',
+        nome: nomeCliente(saldo?.cliente_id),
+        origem: 'Dívida inicial'
+      };
+    });
+
+    return [...pagamentosDeVendas, ...pagamentosDeSaldos]
+            .sort((a, b) => new Date(b.data_pagamento || 0) - new Date(a.data_pagamento || 0));
+  }
+
+  function renderizarPagamentos(lista) {
+    const tabela = $('tabelaPagamentos');
+
+    if (!lista.length) {
+      tabela.innerHTML = `
+      <tr class="empty-row">
+        <td colspan="7" class="empty">
+          <div class="mascot-empty-copy">
+            <img class="mascot-empty-art" src="./images/mascote-pensativa.png" alt="Paçoquinha pensativa">
+            <strong>Nenhum pagamento encontrado</strong>
+            <span>Os pagamentos registrados aparecerão aqui.</span>
+          </div>
+        </td>
+      </tr>`;
+      return;
+    }
+
+    tabela.innerHTML = lista.map(pagamento => `
+    <tr class="payment-row">
+      <td data-label="Cliente">${escapar(pagamento.nome)}</td>
+      <td data-label="Origem"><span class="origin ${pagamento.tipo === 'saldo' ? 'initial' : ''}">${pagamento.origem}</span></td>
+      <td data-label="Data">${formatarData(pagamento.data_pagamento)}</td>
+      <td data-label="Forma"><span class="method">${escapar(pagamento.forma_pagamento || '—')}</span></td>
+      <td data-label="Descrição">${escapar(pagamento.observacoes || '—')}</td>
+      <td data-label="Valor recebido" class="value">${moeda(pagamento.valor_pago)}</td>
+      <td data-label="Ações" class="acoes-pagamento">
+        <button type="button" class="btn-pagamento-acao" data-action="edit" data-type="${pagamento.tipo}" data-id="${pagamento.id}">Editar</button>
+        <button type="button" class="btn-pagamento-acao perigo" data-action="delete" data-type="${pagamento.tipo}" data-id="${pagamento.id}">Excluir</button>
+      </td>
+    </tr>`).join('');
+  }
+
+  async function carregarDados() {
+    const tabela = $('tabelaPagamentos');
+    tabela.innerHTML = '<tr class="empty-row"><td colspan="7" class="empty">Carregando dados...</td></tr>';
+
+    const consultas = await Promise.all([
+      supabaseClient.from('vendas')
+              .select('id, cliente_id, valor_total, data_venda')
+              .order('data_venda', { ascending: false }),
+      supabaseClient.from('pagamentos')
+              .select('id, venda_id, valor_pago, forma_pagamento, data_pagamento, observacoes')
+              .order('data_pagamento', { ascending: false }),
+      supabaseClient.from('clientes').select('id, nome, ativo'),
+      supabaseClient.from('saldos_iniciais')
+              .select('id, cliente_id, valor_inicial, observacoes, criado_em'),
+      supabaseClient.from('pagamentos_saldos_iniciais')
+              .select('id, saldo_inicial_id, valor_pago, forma_pagamento, data_pagamento, observacoes')
+              .order('data_pagamento', { ascending: false })
+    ]);
+
+    const consultaComErro = consultas.find(resultado => resultado.error);
+    if (consultaComErro) throw consultaComErro.error;
+
+    [vendas, pagamentos, clientes, saldosIniciais, pagamentosIniciais] =
+            consultas.map(resultado => resultado.data || []);
+
+    atualizarIndicadores();
+    carregarOpcoes();
+    renderizarPagamentos(normalizarHistorico());
+  }
+
+  function editarPagamento(tipo, id) {
+    const lista = tipo === 'saldo' ? pagamentosIniciais : pagamentos;
+    const item = lista.find(pagamento => String(pagamento.id) === String(id));
+    if (!item) {
+      mostrarMensagem('Não foi possível localizar esse pagamento.', 'error');
+      return;
+    }
+
+    $('pagamentoEditando').value = item.id;
+    $('pagamentoTipoEditando').value = tipo;
+
+    const valorOrigem = tipo === 'saldo'
+            ? 'saldo:' + item.saldo_inicial_id
+            : 'venda:' + item.venda_id;
+
+    if (!$('venda').querySelector(`option[value="${valorOrigem}"]`)) {
+      const origem = tipo === 'saldo'
+              ? saldosIniciais.find(saldo => String(saldo.id) === String(item.saldo_inicial_id))
+              : vendas.find(venda => String(venda.id) === String(item.venda_id));
+      const nomeOrigem = nomeCliente(origem?.cliente_id);
+      const tipoOrigem = tipo === 'saldo' ? 'Dívida inicial' : 'Venda';
+      const totalOrigem = tipo === 'saldo' ? origem?.valor_inicial : origem?.valor_total;
+      $('venda').add(new Option(
+              nomeOrigem + ' | ' + tipoOrigem + ' | ' + moeda(totalOrigem) + ' | Em edição',
+              valorOrigem
+      ));
+    }
+
+    $('venda').value = valorOrigem;
+    $('venda').disabled = true;
+
+    $('valorPago').value = Number(item.valor_pago || 0).toFixed(2).replace('.', ',');
+    $('formaPagamento').value = item.forma_pagamento || '';
+    $('observacoes').value = item.observacoes || '';
+
+    $('formPagamentoTitulo').textContent = '✏️ Editar pagamento';
+    $('formPagamentoDescricao').textContent = 'Altere o valor, a forma de pagamento ou a descrição e salve as alterações.';
+    $('btnSalvar').textContent = 'Salvar alterações';
+    $('btnCancelarEdicaoPagamento').style.display = 'block';
+
+    atualizarResumoEdicao(tipo, item);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('valorPago').focus();
+  }
+
+  function atualizarResumoEdicao(tipo, pagamento) {
+    if (tipo === 'saldo') {
+      const origem = saldosIniciais.find(item => item.id === pagamento.saldo_inicial_id);
+      const total = Number(origem?.valor_inicial || 0);
+      const recebidoSemEste = totalPagoSaldo(pagamento.saldo_inicial_id) - Number(pagamento.valor_pago || 0);
+      $('valorVenda').textContent = moeda(total);
+      $('valorRecebido').textContent = moeda(recebidoSemEste);
+      $('valorRestante').textContent = moeda(Math.max(0, total - recebidoSemEste));
+    } else {
+      const origem = vendas.find(item => item.id === pagamento.venda_id);
+      const total = Number(origem?.valor_total || 0);
+      const recebidoSemEste = totalPagoVenda(pagamento.venda_id) - Number(pagamento.valor_pago || 0);
+      $('valorVenda').textContent = moeda(total);
+      $('valorRecebido').textContent = moeda(recebidoSemEste);
+      $('valorRestante').textContent = moeda(Math.max(0, total - recebidoSemEste));
+    }
+  }
+
+  function cancelarEdicaoPagamento() {
+    $('formPagamento').reset();
+    $('pagamentoEditando').value = '';
+    $('pagamentoTipoEditando').value = '';
+    $('venda').disabled = false;
+    $('valorPago').value = '0,00';
+
+    $('formPagamentoTitulo').textContent = '➕ Registrar pagamento';
+    $('formPagamentoDescricao').textContent = 'Selecione uma venda ou dívida inicial e informe o valor recebido.';
+    $('btnSalvar').textContent = 'Registrar pagamento';
+    $('btnCancelarEdicaoPagamento').style.display = 'none';
+
+    carregarOpcoes();
+  }
+
+  // Abre a confirmação personalizada e apresenta os dados do pagamento.
+  function abrirModalExclusaoPagamento(tipo, id) {
+    const lista = tipo === 'saldo' ? pagamentosIniciais : pagamentos;
+    const item = lista.find(pagamento => String(pagamento.id) === String(id));
+
+    if (!item) {
+      mostrarMensagem('Não foi possível localizar esse pagamento.', 'error');
+      return;
+    }
+
+    const origem = tipo === 'saldo'
+            ? saldosIniciais.find(saldo => String(saldo.id) === String(item.saldo_inicial_id))
+            : vendas.find(venda => String(venda.id) === String(item.venda_id));
+
+    pagamentoSelecionadoParaExcluir = { tipo, id: item.id };
+
+    $('detalhesPagamentoExclusao').innerHTML = `
+      <div><strong>Cliente:</strong> ${escapar(nomeCliente(origem?.cliente_id))}</div>
+      <div><strong>Origem:</strong> ${tipo === 'saldo' ? 'Dívida inicial' : 'Venda'}</div>
+      <div><strong>Valor:</strong> ${moeda(item.valor_pago)}</div>
+      <div><strong>Forma:</strong> ${escapar(item.forma_pagamento || 'Não informada')}</div>
+    `;
+
+    $('modalExcluirPagamento').classList.add('ativo');
+    $('btnConfirmarExclusaoPagamento').disabled = false;
+    $('btnConfirmarExclusaoPagamento').textContent = 'Confirmar exclusão';
+    $('btnCancelarExclusaoPagamento').disabled = false;
+    $('btnConfirmarExclusaoPagamento').focus();
+  }
+
+  function fecharModalExclusaoPagamento() {
+    $('modalExcluirPagamento').classList.remove('ativo');
+    pagamentoSelecionadoParaExcluir = null;
+    $('btnConfirmarExclusaoPagamento').disabled = false;
+    $('btnConfirmarExclusaoPagamento').textContent = 'Confirmar exclusão';
+    $('btnCancelarExclusaoPagamento').disabled = false;
+  }
+
+  // Executa a exclusão somente depois da confirmação no modal.
+  async function confirmarExclusaoPagamento() {
+    if (!pagamentoSelecionadoParaExcluir) return;
+
+    const { tipo, id } = pagamentoSelecionadoParaExcluir;
+    const botao = $('btnConfirmarExclusaoPagamento');
+
+    botao.disabled = true;
+    $('btnCancelarExclusaoPagamento').disabled = true;
+    botao.textContent = 'Excluindo...';
+
+    try {
+      const nomeTabela = tipo === 'saldo' ? 'pagamentos_saldos_iniciais' : 'pagamentos';
+
+      const { error } = await supabaseClient
+              .from(nomeTabela)
+              .delete()
+              .eq('id', id);
+
+      if (error) throw error;
+
+      if ($('pagamentoEditando').value === String(id) && $('pagamentoTipoEditando').value === tipo) {
+        cancelarEdicaoPagamento();
+      }
+
+      fecharModalExclusaoPagamento();
+      mostrarMensagem('Pagamento excluído e saldo atualizado.', 'success');
+      await carregarDados();
+
+    } catch (erro) {
+      mostrarMensagem('Não foi possível excluir: ' + (erro.message || 'Tente novamente.'), 'error');
+      botao.disabled = false;
+      $('btnCancelarExclusaoPagamento').disabled = false;
+      botao.textContent = 'Confirmar exclusão';
+    }
+  }
+
+  $('tabelaPagamentos').addEventListener('click', evento => {
+    const botao = evento.target.closest('button[data-action]');
+    if (!botao) return;
+
+    if (botao.dataset.action === 'edit') {
+      editarPagamento(botao.dataset.type, botao.dataset.id);
+    } else if (botao.dataset.action === 'delete') {
+      abrirModalExclusaoPagamento(botao.dataset.type, botao.dataset.id);
+    }
+  });
+
+  $('btnCancelarExclusaoPagamento').addEventListener('click', fecharModalExclusaoPagamento);
+  $('btnConfirmarExclusaoPagamento').addEventListener('click', confirmarExclusaoPagamento);
+
+  $('modalExcluirPagamento').addEventListener('click', evento => {
+    if (evento.target === $('modalExcluirPagamento')) {
+      fecharModalExclusaoPagamento();
+    }
+  });
+
+  document.addEventListener('keydown', evento => {
+    if (evento.key === 'Escape' && $('modalExcluirPagamento').classList.contains('ativo')) {
+      fecharModalExclusaoPagamento();
+    }
+  });
+
+  $('btnCancelarEdicaoPagamento').addEventListener('click', cancelarEdicaoPagamento);
+  $('venda').addEventListener('change', atualizarResumo);
+
+  $('btnAtualizar').addEventListener('click', async () => {
+    const botao = $('btnAtualizar');
+    botao.disabled = true;
+    try {
+      await carregarDados();
+      mostrarMensagem('Dados atualizados.', 'success');
+    } catch (erro) {
+      mostrarMensagem('Erro ao atualizar: ' + (erro.message || 'Tente novamente.'), 'error');
+    } finally {
+      botao.disabled = false;
+    }
+  });
+
+  $('formPagamento').addEventListener('submit', async evento => {
+    evento.preventDefault();
+
+    const idEdicao = $('pagamentoEditando').value;
+    const tipoEdicao = $('pagamentoTipoEditando').value;
+    const escolha = idEdicao ? null : encontrarOpcao($('venda').value);
+    const valorPago = lerValorMoeda('valorPago');
+    const forma = $('formaPagamento').value;
+    const observacoes = $('observacoes').value.trim();
+
+    if (!idEdicao && !escolha) {
+      mostrarMensagem('Selecione uma venda ou dívida válida.', 'error');
+      return;
+    }
+
+    if (!idEdicao && escolha && !clienteAtivo(escolha.clienteId)) {
+      mostrarMensagem('Não é possível registrar pagamentos para clientes inativos.', 'error');
+      await carregarDados();
+      return;
+    }
+
+    if (!Number.isFinite(valorPago) || valorPago <= 0) {
+      mostrarMensagem('Informe um valor válido maior que zero.', 'error');
+      return;
+    }
+
+    let limiteDisponivel = escolha?.restante || 0;
+    if (idEdicao) {
+      const listaAtual = tipoEdicao === 'saldo' ? pagamentosIniciais : pagamentos;
+      const pagamentoAtual = listaAtual.find(item => String(item.id) === String(idEdicao));
+      if (!pagamentoAtual) {
+        mostrarMensagem('Não foi possível localizar o pagamento que está sendo editado.', 'error');
+        return;
+      }
+      const totalOrigem = tipoEdicao === 'saldo'
+              ? Number(saldosIniciais.find(item => item.id === pagamentoAtual.saldo_inicial_id)?.valor_inicial || 0)
+              : Number(vendas.find(item => item.id === pagamentoAtual.venda_id)?.valor_total || 0);
+      const recebidoOrigem = tipoEdicao === 'saldo'
+              ? totalPagoSaldo(pagamentoAtual.saldo_inicial_id)
+              : totalPagoVenda(pagamentoAtual.venda_id);
+      limiteDisponivel = Math.max(0, totalOrigem - recebidoOrigem + Number(pagamentoAtual.valor_pago || 0));
+    }
+
+    if (valorPago > limiteDisponivel + 0.001) {
+      mostrarMensagem(
+              'O valor informado ultrapassa o limite disponível de ' + moeda(limiteDisponivel) + '.',
+              'error'
+      );
+      $('valorPago').focus();
+      return;
+    }
+
+    if (!['DINHEIRO', 'PIX'].includes(forma)) {
+      mostrarMensagem('Selecione uma forma de pagamento válida.', 'error');
+      return;
+    }
+
+    const botao = $('btnSalvar');
+    botao.disabled = true;
+    botao.textContent = 'Salvando...';
+
+    try {
+      const tipo = idEdicao ? tipoEdicao : escolha.tipo;
+      const nomeTabela = tipo === 'saldo' ? 'pagamentos_saldos_iniciais' : 'pagamentos';
+      const dadosPagamento = { valor_pago: valorPago, forma_pagamento: forma, observacoes };
+      const resultado = idEdicao
+              ? await supabaseClient.from(nomeTabela).update(dadosPagamento).eq('id', idEdicao).select('id').single()
+              : await supabaseClient.from(nomeTabela).insert({ ...(tipo === 'saldo' ? {saldo_inicial_id:escolha.id} : {venda_id:escolha.id}), ...dadosPagamento });
+      if (resultado.error) throw resultado.error;
+      mostrarMensagem(idEdicao ? 'Pagamento atualizado com sucesso!' : 'Pagamento registrado com sucesso!', 'success');
+      cancelarEdicaoPagamento();
+      await carregarDados();
+    } catch (erro) {
+      mostrarMensagem(
+              'Não foi possível salvar o pagamento: ' + (erro.message || 'Tente novamente.'),
+              'error'
+      );
+    } finally {
+      botao.disabled = false;
+      botao.textContent = $('pagamentoEditando').value ? 'Salvar alterações' : 'Registrar pagamento';
+    }
+  });
+
+  $('busca').addEventListener('input', function () {
+    const termo = this.value.toLocaleLowerCase('pt-BR').trim();
+
+    const filtrados = normalizarHistorico().filter(pagamento =>
+            pagamento.nome.toLocaleLowerCase('pt-BR').includes(termo) ||
+            pagamento.origem.toLocaleLowerCase('pt-BR').includes(termo) ||
+            (pagamento.forma_pagamento || '').toLocaleLowerCase('pt-BR').includes(termo) ||
+            (pagamento.observacoes || '').toLocaleLowerCase('pt-BR').includes(termo)
+    );
+
+    renderizarPagamentos(filtrados);
+  });
+
+  (async function iniciarPagina() {
+    try {
+      const { data, error } = await supabaseClient.auth.getSession();
+
+      if (error || !data.session) {
+        window.location.replace('./login.html');
+        return;
+      }
+
+      supabaseClient.auth.onAuthStateChange(evento => {
+        if (evento === 'SIGNED_OUT') {
+          window.location.replace('./login.html');
+        }
+      });
+
+      await carregarDados();
+    } catch (erro) {
+      $('tabelaPagamentos').innerHTML = `
+      <tr class="empty-row">
+        <td colspan="7" class="empty">
+          <div class="mascot-empty-copy">
+            <img class="mascot-empty-art" src="./images/mascote-triste.png" alt="Paçoquinha triste">
+            <strong>Não foi possível carregar os pagamentos</strong>
+            <span>Confira a conexão e tente novamente.</span>
+          </div>
+        </td>
+      </tr>`;
+
+      mostrarMensagem(erro.message || 'Confira sua conexão e tente novamente.', 'error');
+    }
+  })();
+</script>
+    <script src="./js/pwa.js"></script>
+</body>
+</html>

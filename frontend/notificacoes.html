@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111111"><link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./images/favicon.png"><link rel="stylesheet" href="./css/identidade-visual.css">
+  <title>Notificações | Paçoca Manager</title>
+  <style>
+    body{background:#111;color:#fff;font-family:Arial,sans-serif}.wrap{max-width:900px;margin:36px auto;padding:20px}.painel{background:#1b1b1b;border:1px solid #333;border-radius:16px;padding:24px;margin:18px 0}.painel h2{margin-top:0}.muted{color:#aaa;line-height:1.6}.acao{background:#f5c84c;color:#171717;border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer;margin:8px 8px 8px 0}.secundario{background:#333;color:#fff}.status{padding:12px;border-radius:9px;background:#292929;margin:14px 0}.campo{background:#111;color:#fff;border:1px solid #555;border-radius:8px;padding:10px;margin:8px 0}.linha{display:flex;gap:12px;align-items:center;flex-wrap:wrap}a{color:#f5c84c}
+  </style>
+</head>
+<body>
+<main class="wrap">
+  <p><a href="./index.html">← Voltar ao painel</a></p>
+  <h1>Notificações</h1>
+  <p class="muted">Receba um resumo diário das pendências de clientes neste dispositivo. As notificações não enviam mensagens aos clientes e não alteram a cobrança pelo WhatsApp.</p>
+  <section class="painel">
+    <h2>Notificações neste dispositivo</h2>
+    <div id="status" class="status" role="status">Verificando configuração...</div>
+    <button class="acao" id="ativar">Ativar notificações</button>
+    <button class="acao secundario" id="desativar">Desativar neste dispositivo</button>
+    <p class="muted">O navegador precisa permitir notificações. Em celulares, instale o aplicativo e use uma conexão HTTPS. O endereço localhost só é considerado seguro no próprio computador.</p>
+  </section>
+  <section class="painel">
+    <h2>Preferências</h2>
+    <label for="horario">Horário diário para o resumo</label><br>
+    <input class="campo" id="horario" type="time" value="09:00">
+    <br><button class="acao" id="salvar">Salvar horário</button>
+    <p class="muted">O horário é aplicado à conta e o resumo é enviado no máximo uma vez por dia.</p>
+  </section>
+  <section class="painel">
+    <h2>Instalar no dispositivo</h2>
+    <p class="muted">Instale o Paçoca Manager na tela inicial para abrir como aplicativo.</p>
+    <button class="acao" id="instalar">Instalar aplicativo</button>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/push-config.js"></script><script src="./js/pwa.js"></script>
+<script>
+(() => {
+  const URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
+  const KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
+  const client = window.supabase.createClient(URL, KEY);
+  const $ = id => document.getElementById(id);
+  let assinaturaAtual = null;
+  function status(msg){ $('status').textContent = msg; }
+  function base64ToBytes(base64){ const padding = "=".repeat((4 - base64.length % 4) % 4); const raw = atob((base64 + padding).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); }
+  async function usuario(){ const {data,error}=await client.auth.getUser(); if(error||!data.user) throw new Error("Entre na sua conta antes de configurar as notificações."); return data.user; }
+  async function carregarPreferencias(){
+    const user=await usuario();
+    const {data,error}=await client.from("notificacoes_push_config").select("horario_diario, habilitado").eq("user_id",user.id).maybeSingle();
+    if(error) throw error;
+    if(data?.horario_diario) $('horario').value=data.horario_diario;
+    if(data?.habilitado) status("Notificações habilitadas para sua conta. Confira a permissão deste navegador.");
+    else status("Notificações ainda não estão habilitadas.");
+  }
+  async function ativar(){
+    try {
+      const user=await usuario();
+      if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)) throw new Error("Este navegador não oferece suporte a notificações push.");
+      const publicKey=window.PACOCA_PUSH_CONFIG?.vapidPublicKey;
+      if(!publicKey||publicKey.includes("COLE_A_CHAVE")) throw new Error("Falta configurar a chave pública VAPID em frontend/js/push-config.js.");
+      const permissao=await Notification.requestPermission(); if(permissao!=="granted") throw new Error("Permissão de notificações não concedida.");
+      const registration=await navigator.serviceWorker.ready;
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription) subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64ToBytes(publicKey)});
+      const json=subscription.toJSON();
+      const {error}=await client.from("notificacoes_push_assinaturas").upsert({user_id:user.id,endpoint:json.endpoint, chave_publica:json.keys.p256dh, segredo_auth:json.keys.auth, habilitada:true, atualizada_em:new Date().toISOString()},{onConflict:"endpoint"});
+      if(error) throw error;
+      const {error:configError}=await client.from("notificacoes_push_config").upsert({user_id:user.id,habilitado:true,horario_diario:$('horario').value||"09:00",fuso_horario:"America/Sao_Paulo"},{onConflict:"user_id"});
+      if(configError) throw configError;
+      assinaturaAtual=subscription; status("Notificações ativadas neste dispositivo!");
+    } catch(e){ status(e.message||"Não foi possível ativar as notificações."); }
+  }
+  async function desativar(){
+    try {
+      const user=await usuario(); const reg=await navigator.serviceWorker.ready; const sub=await reg.pushManager.getSubscription();
+      if(sub){const {error}=await client.from("notificacoes_push_assinaturas").update({habilitada:false,atualizada_em:new Date().toISOString()}).eq("endpoint",sub.endpoint).eq("user_id",user.id);if(error)throw error;await sub.unsubscribe();}
+      const {data:ativas,error:consultaErro}=await client.from("notificacoes_push_assinaturas").select("id").eq("user_id",user.id).eq("habilitada",true); if(consultaErro)throw consultaErro;
+      if(!ativas?.length){const {error}=await client.from("notificacoes_push_config").upsert({user_id:user.id,habilitado:false,horario_diario:$('horario').value||"09:00",fuso_horario:"America/Sao_Paulo"},{onConflict:"user_id"});if(error)throw error;}
+      status("Notificações desativadas neste dispositivo.");
+    }catch(e){status(e.message||"Não foi possível desativar.");}
+  }
+  async function salvar(){try{const user=await usuario();const {error}=await client.from("notificacoes_push_config").upsert({user_id:user.id,habilitado:true,horario_diario:$('horario').value||"09:00",fuso_horario:"America/Sao_Paulo"},{onConflict:"user_id"});if(error)throw error;status("Horário salvo.");}catch(e){status(e.message||"Falha ao salvar horário.");}}
+  $('ativar').addEventListener('click',ativar); $('desativar').addEventListener('click',desativar); $('salvar').addEventListener('click',salvar);
+  $('instalar').addEventListener('click',async()=>{if(window.pacocaInstalarPWA){const ok=await window.pacocaInstalarPWA();if(!ok)status("Se a opção não aparecer, use o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial.");}else status("Use o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial.");});
+  carregarPreferencias().catch(e=>status(e.message||"Não foi possível carregar as preferências."));
+})();
+</script>
+</body></html>

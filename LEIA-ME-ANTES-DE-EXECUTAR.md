@@ -48,3 +48,37 @@ Foram adicionados testes unitários para:
 - Rejeição de desconto negativo.
 
 A sintaxe dos scripts JavaScript embutidos nas páginas foi verificada com Node.js. **Não foi possível executar `mvn test` nem compilar a aplicação neste ambiente**, porque não há Maven instalado e o wrapper original está incompleto; portanto os testes Java ainda precisam ser executados no IntelliJ/Maven antes de considerar o sistema validado em execução.
+
+
+## Backup completo e histórico de alterações
+
+### Ativar o histórico (obrigatório uma única vez)
+
+1. Abra o painel do projeto no Supabase.
+2. Entre em **SQL Editor**.
+3. Abra e execute o arquivo `supabase/001_historico_alteracoes.sql`.
+4. Depois, acesse `frontend/historico.html` pelo sistema.
+
+A migração cria a tabela `historico_alteracoes`, ativa RLS para que cada conta consulte somente o próprio histórico e instala gatilhos nas tabelas de clientes, vendas, pagamentos, pagamentos de saldos, despesas, custos de produção e saldos iniciais. O histórico registra inclusões, edições e exclusões feitas **depois** da instalação; ele não reconstrói alterações anteriores.
+
+### Gerar e restaurar backup
+
+- A página `frontend/backup.html` exporta os registros em um arquivo JSON, incluindo o histórico.
+- A restauração aceita backups das versões 1 e 2 gerados pelo Paçoca Manager.
+- O arquivo só pode ser restaurado pela mesma conta que o gerou.
+- A recuperação usa `upsert` em lotes e preserva os IDs e relacionamentos. Registros com o mesmo ID são atualizados; os demais dados existentes não são apagados.
+- Faça um backup dos dados atuais antes de restaurar. Se ocorrer uma falha durante a recuperação, alguns lotes anteriores podem já ter sido aplicados; nesse caso, corrija a causa e execute a restauração novamente.
+- A tabela `historico_alteracoes` precisa existir antes de gerar/restaurar backups da versão 2. Execute a migração SQL acima primeiro.
+
+O backup cobre os dados das tabelas listadas na página; ele não exporta usuários do Supabase Auth, políticas RLS, funções SQL, arquivos do Storage nem configurações do projeto Supabase.
+
+---
+
+## PWA e notificações push
+
+Leia `NOTIFICACOES-PUSH.md` antes de ativar as notificações. É necessário executar `supabase/002_notificacoes_push.sql`, configurar as chaves VAPID e a variável `SUPABASE_SERVICE_ROLE_KEY` somente no backend, publicar o frontend em HTTPS e manter o Spring Boot em execução. Não coloque chaves secretas no frontend.
+
+
+## Publicação na internet
+
+Consulte `PUBLICACAO-GITHUB-PAGES-E-SEGURANCA.md` antes de publicar. O GitHub Pages hospeda somente o frontend; autenticação e RLS no Supabase são obrigatórias, e o backend Java precisa de hospedagem separada para notificações contínuas.
