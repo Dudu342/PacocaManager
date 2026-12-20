@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -645,8 +644,8 @@
       }
     }
   </style>
-    <link rel="manifest" href="./manifest.webmanifest">
-    <meta name="theme-color" content="#111111">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#111111">
 </head>
 
 <body>
@@ -676,13 +675,13 @@
       <a href="./backup.html" class="menu-item">
         <span>💾</span> Backup
       </a>
-            <a href="./historico.html" class="menu-item">
-                <span>🕘</span> Histórico
-            </a>
-                <a href="./notificacoes.html" class="menu-item">
-                <span>🔔</span> Notificações
-            </a>
-        </nav>
+      <a href="./historico.html" class="menu-item">
+        <span>🕘</span> Histórico
+      </a>
+      <a href="./notificacoes.html" class="menu-item">
+        <span>🔔</span> Notificações
+      </a>
+    </nav>
   </aside>
 
   <main class="main">
@@ -1125,11 +1124,15 @@
       return;
     }
 
-    const mensagem = `Oi, ${cliente.nome}!
+    const mensagem = `Oi, ${cliente.nome}! Tudo bem?
 
-Passando para lembrar que você tem *R$ ${valorPendente.toFixed(2).replace(".", ",")}* pendente aqui comigo.
+Passando para lembrar que ficou um valor de *R$ ${valorPendente.toFixed(2).replace(".", ",")}* em aberto aqui comigo.
 
-PIX (telefone): *48996750308*
+Minha chave Pix é *48996750308* (telefone).
+
+Se pagar por Pix, me manda o comprovante por aqui, por favor. Se já pagou, pode me mandar o comprovante pra eu conferir e dar baixa.
+
+Se preferir pagar em dinheiro, me avisa quando você pode pagar, por favor.
 
 Obrigado!`;
 
@@ -1178,34 +1181,34 @@ Obrigado!`;
 
     try {
       const dados = await PacocaOfflineDB.lerDadosLocais(
-        usuarioLocal,
-        [
-          "clientes",
-          "vendas",
-          "pagamentos",
-          "saldos_iniciais",
-          "pagamentos_saldos_iniciais"
-        ]
+              usuarioLocal,
+              [
+                "clientes",
+                "vendas",
+                "pagamentos",
+                "saldos_iniciais",
+                "pagamentos_saldos_iniciais"
+              ]
       );
 
       if (!dados.inicializado) {
         throw new Error(
-          "A primeira sincronizacao ainda nao foi concluida."
+                "A primeira sincronizacao ainda nao foi concluida."
         );
       }
 
       clientes = dados.tabelas.clientes.sort(
-        (a, b) => String(a.nome || "").localeCompare(
-          String(b.nome || ""),
-          "pt-BR"
-        )
+              (a, b) => String(a.nome || "").localeCompare(
+                      String(b.nome || ""),
+                      "pt-BR"
+              )
       );
 
       vendas = dados.tabelas.vendas;
       pagamentos = dados.tabelas.pagamentos;
       saldosIniciais = dados.tabelas.saldos_iniciais;
       pagamentosIniciais =
-        dados.tabelas.pagamentos_saldos_iniciais;
+              dados.tabelas.pagamentos_saldos_iniciais;
 
       console.log("[Pacoca Clientes] Dados locais carregados.");
 
@@ -1281,8 +1284,8 @@ Obrigado!`;
       }
 
       const dadosLocais = await PacocaOfflineDB.lerDadosLocais(
-        usuarioLocal,
-        ["clientes"]
+              usuarioLocal,
+              ["clientes"]
       );
 
       if (!dadosLocais.inicializado) {
@@ -1386,8 +1389,8 @@ Obrigado!`;
       }
 
       const dadosLocais = await PacocaOfflineDB.lerDadosLocais(
-        usuarioLocal,
-        ["clientes"]
+              usuarioLocal,
+              ["clientes"]
       );
 
       if (!dadosLocais.inicializado) {
@@ -1397,12 +1400,12 @@ Obrigado!`;
       const registroId = id || PacocaOfflineDB.gerarUUID();
 
       const dados = id
-        ? cliente
-        : {
-            ...cliente,
-            ativo: true,
-            criado_em: new Date().toISOString()
-          };
+              ? cliente
+              : {
+                ...cliente,
+                ativo: true,
+                criado_em: new Date().toISOString()
+              };
 
       await PacocaOfflineDB.gravarOperacaoLocal({
         userId: usuarioLocal,
@@ -1450,7 +1453,7 @@ Obrigado!`;
   async function iniciarPagina() {
     try {
       const acesso =
-        await PacocaOfflineAuth.resolverAcesso(supabase);
+              await PacocaOfflineAuth.resolverAcesso(supabase);
 
       usuarioLocal = acesso.userId;
 
@@ -1461,18 +1464,18 @@ Obrigado!`;
     }
 
     window.addEventListener(
-      "pacoca-sync-status",
-      evento => {
-        if (evento.detail.status === "synced") {
-          carregarClientes();
-        }
-      }
+            "pacoca-sync-status",
+            evento => {
+              if (evento.detail.status === "synced") {
+                carregarClientes();
+              }
+            }
     );
 
     try {
       await PacocaOfflineSync.iniciar(
-        supabase,
-        usuarioLocal
+              supabase,
+              usuarioLocal
       );
 
       await carregarClientes();
@@ -1487,6 +1490,6 @@ Obrigado!`;
   iniciarPagina();
 </script>
 
-    <script src="./js/pwa.js"></script>
+<script src="./js/pwa.js"></script>
 </body>
 </html>

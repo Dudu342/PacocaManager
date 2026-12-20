@@ -1,4 +1,4 @@
-const CACHE_NAME = "pacoca-manager-shell-v22";
+const CACHE_NAME = "pacoca-manager-shell-v22-mensagem";
 const CACHE_PREFIX = "pacoca-manager-shell-";
 
 const APP_SHELL = [
