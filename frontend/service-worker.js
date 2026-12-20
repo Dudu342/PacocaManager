@@ -1,4 +1,4 @@
-const CACHE_NAME = "pacoca-manager-shell-v22-mensagem";
+const CACHE_NAME = "pacoca-manager-shell-v22-whatsapp-v2";
 const CACHE_PREFIX = "pacoca-manager-shell-";
 
 const APP_SHELL = [
@@ -131,6 +131,30 @@ self.addEventListener("fetch", event => {
 
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
+
+        const paginaClientes = new URL("./clientes.html", self.registration.scope).href;
+
+        if (navegacao && chave === paginaClientes) {
+            let respostaAtual;
+            try {
+                respostaAtual = await fetch(request, {
+                    cache: "no-cache",
+                    signal: AbortSignal.timeout(4000)
+                });
+            } catch (_) {
+                // Sem conexão ou após o limite de espera, use a página em cache.
+            }
+
+            if (respostaAtual?.ok) {
+                await cache.put(chave, respostaAtual.clone()).catch(() => {});
+                return respostaAtual;
+            }
+
+            return await cache.match(chave) ||
+                respostaAtual ||
+                await cache.match("./offline.html") ||
+                Response.error();
+        }
 
         const armazenado = await cache.match(chave);
 
