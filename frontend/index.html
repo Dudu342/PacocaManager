@@ -718,6 +718,10 @@
             }
         }
 
+        #emptyActivities[hidden],
+        #activitiesList[hidden] {
+            display: none;
+        }
     </style>
     <link rel="manifest" href="./manifest.webmanifest">
     <meta name="theme-color" content="#111111">
@@ -1055,7 +1059,10 @@
 </div>
 
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
 <script>
     (() => {
         "use strict";
@@ -1105,7 +1112,7 @@
             botao.innerHTML = "<span>🚪</span> Sair";
             botao.addEventListener("click", async () => {
                 botao.disabled = true;
-                const { error } = await supabase.auth.signOut();
+                await PacocaOfflineAuth.sair(supabase); const error = null;
                 if (error) {
                     alert("Não foi possível sair: " + error.message);
                     botao.disabled = false;
@@ -1187,6 +1194,7 @@
                 .slice(0, 5);
             lista.replaceChildren();
             vazio.hidden = recentes.length > 0;
+            vazio.style.display = vazio.hidden ? "none" : "";
             lista.hidden = recentes.length === 0;
             recentes.forEach(venda => {
                 const item = document.createElement("div");
@@ -1210,21 +1218,51 @@
         }
 
         async function carregarDashboard() {
-            const [
-                vendas,
-                pagamentos,
-                despesas,
-                clientes,
-                saldosIniciais,
-                pagamentosSaldos
-            ] = await Promise.all([
-                buscarTodos("vendas", "id, cliente_id, quantidade_pacotes, quantidade_pacocas, custo_total, valor_total, data_venda"),
-                buscarTodos("pagamentos", "id, venda_id, valor_pago"),
-                buscarTodos("despesas", "id, categoria, valor, data_despesa"),
-                buscarTodos("clientes", "id, nome, ativo"),
-                buscarTodos("saldos_iniciais", "id, cliente_id, valor_inicial"),
-                buscarTodos("pagamentos_saldos_iniciais", "id, saldo_inicial_id, valor_pago, data_pagamento")
-            ]);
+
+            const autorizacao =
+                PacocaOfflineAuth.obterAutorizacao();
+
+            if (!autorizacao?.userId) {
+                throw new Error("Usuario local nao autorizado.");
+            }
+
+            const dados = await PacocaOfflineDB.lerDadosLocais(
+                autorizacao.userId,
+                [
+                    "vendas",
+                    "pagamentos",
+                    "despesas",
+                    "clientes",
+                    "saldos_iniciais",
+                    "pagamentos_saldos_iniciais"
+                ]
+            );
+
+            if (!dados.inicializado) {
+                throw new Error(
+                    "A primeira sincronizacao ainda nao foi concluida."
+                );
+            }
+
+            const vendas = dados.tabelas.vendas;
+            const pagamentos = dados.tabelas.pagamentos;
+            const despesas = dados.tabelas.despesas;
+            const clientes = dados.tabelas.clientes;
+            const saldosIniciais = dados.tabelas.saldos_iniciais;
+            const pagamentosSaldos =
+                dados.tabelas.pagamentos_saldos_iniciais;
+
+            document.getElementById("dashboardError")?.remove();
+
+            console.log("[Pacoca Dashboard] Dados locais carregados.", {
+                vendas: vendas.length,
+                pagamentos: pagamentos.length,
+                despesas: despesas.length,
+                clientes: clientes.length,
+                saldosIniciais: saldosIniciais.length,
+                pagamentosSaldos: pagamentosSaldos.length,
+                ultimoSnapshot: dados.ultimoSnapshot
+            });
 
             const faturamento = vendas.reduce((soma, venda) => soma + Number(venda.valor_total || 0), 0);
             const custo = vendas.reduce((soma, venda) => soma + Number(venda.custo_total || 0), 0);
@@ -1302,6 +1340,69 @@
             atualizarAtividades(vendas, clientes);
         }
 
+        function adicionarRevisaoDeConflitos(userId) {
+            const painel = document.createElement("section");
+            painel.hidden = true;
+            const aviso = document.createElement("p");
+            aviso.setAttribute("role", "status");
+            const detalhes = document.createElement("pre");
+            detalhes.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;";
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "menu-item";
+            botao.textContent = "Usar versão do servidor";
+            painel.append(aviso, detalhes, botao);
+            $("salesChart")?.parentElement?.prepend(painel);
+
+            let ocupado = false;
+            let conflitoId = null;
+            async function atualizar() {
+                if (ocupado) return;
+                const fila = (await PacocaOfflineDB.listarFila(userId))
+                    .filter(item => item.status !== "confirmed");
+                const conflito = fila.find(item => item.status === "conflict");
+                painel.hidden = !conflito;
+                conflitoId = conflito?.id ?? null;
+                if (!conflito) return;
+                aviso.textContent = fila.length === 1
+                    ? "Conflito de sincronização. Revise a alteração antes de escolher a versão do servidor."
+                    : "Há outras operações pendentes. A revisão automática está indisponível.";
+                detalhes.textContent = JSON.stringify({
+                    tabela: conflito.table,
+                    operação: conflito.operation,
+                    alteração: conflito.data,
+                    motivo: conflito.lastError
+                }, null, 2);
+                botao.disabled = fila.length !== 1 || !navigator.onLine;
+            }
+
+            botao.addEventListener("click", async () => {
+                if (ocupado || !conflitoId) return;
+                if (!confirm("Descartar esta alteração local e carregar a versão do servidor?")) return;
+                ocupado = true;
+                botao.disabled = true;
+                try {
+                    await PacocaOfflineSync.aceitarVersaoServidor(conflitoId);
+                    painel.hidden = true;
+                    await carregarDashboard();
+                } catch (erro) {
+                    aviso.textContent = erro.message;
+                    botao.disabled = !navigator.onLine;
+                } finally {
+                    ocupado = false;
+                }
+            });
+
+            function atualizarPainel() {
+                atualizar().catch(erro => console.error("[Paçoca Manager]", erro));
+            }
+
+            window.addEventListener("pacoca-sync-status", atualizarPainel);
+            window.addEventListener("online", atualizarPainel);
+            window.addEventListener("offline", atualizarPainel);
+            atualizarPainel();
+        }
+
         async function iniciar() {
             const data = new Date();
             if ($("currentDate")) {
@@ -1310,13 +1411,63 @@
                 });
             }
 
-            const { data: sessaoData, error: sessaoErro } = await supabase.auth.getSession();
-            if (sessaoErro || !sessaoData.session) {
+            let acesso;
+
+            try {
+                acesso = await PacocaOfflineAuth.resolverAcesso(supabase);
+            } catch (erro) {
+                console.warn("[Pacoca Auth]", erro.message);
                 window.location.replace("./login.html");
                 return;
             }
 
             adicionarBotaoSair();
+
+            try {
+                window.addEventListener(
+                    "pacoca-sync-status",
+                    evento => console.log(
+                        "[Pacoca Offline]",
+                        evento.detail
+                    )
+                );
+
+                window.addEventListener(
+                    "pacoca-sync-status",
+                    evento => {
+                        if (evento.detail.status === "synced") {
+                            carregarDashboard().catch(erro => {
+                                console.error(
+                                    "[Pacoca Dashboard]",
+                                    erro.message
+                                );
+                            });
+                        }
+                    }
+                );
+
+                adicionarRevisaoDeConflitos(acesso.userId);
+                await PacocaOfflineSync.iniciar(
+                    supabase,
+                    acesso.userId
+                );
+
+                console.log(
+                    "[Pacoca Auth] Modo:",
+                    acesso.modo
+                );
+
+                console.log(
+                    "[Pacoca Offline] Motor inicializado."
+                );
+
+            } catch (erroOffline) {
+                console.error(
+                    "[Pacoca Offline] Falha na inicializacao:",
+                    erroOffline
+                );
+            }
+
             supabase.auth.onAuthStateChange((evento) => {
                 if (evento === "SIGNED_OUT") window.location.replace("./login.html");
             });
@@ -1326,7 +1477,7 @@
             } catch (erro) {
                 console.error("Erro ao carregar dashboard:", erro);
                 const aviso = document.createElement("p");
-                aviso.textContent = "Não foi possível carregar todos os dados. Atualize a página e, se o erro continuar, confira as tabelas e permissões do Supabase.";
+                aviso.textContent = "Dados locais indisponíveis. Confira sua autorização e a sincronização inicial.";
                 aviso.style.cssText = "margin:12px 0;color:#e6b85c;font-size:13px;";
                 const painel = $("salesChart")?.parentElement;
                 if (painel && !document.getElementById("dashboardError")) {
@@ -1343,3 +1494,4 @@
     <script src="./js/pwa.js"></script>
 </body>
 </html>
+

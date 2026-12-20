@@ -644,7 +644,7 @@
 
         <nav class="menu-links">
 
-            <a href="./custos.html" class="menu-item active">
+            <a href="./index.html" class="menu-item">
                 <span>📊</span> Dashboard
             </a>
 
@@ -666,7 +666,7 @@
 
             <p class="menu-title">GERENCIAMENTO</p>
 
-            <a href="./custos.html" class="menu-item">
+            <a href="./custos.html" class="menu-item active" aria-current="page">
                 <span>📦</span> Custos de produção
             </a>
 
@@ -837,13 +837,30 @@
 
 <script src="./js/mascara-moeda.js"></script>
 
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
 <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    const { createClient } = window.supabase;
 
     const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
     const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
 
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    let usuarioLocal;
+    async function gravarLocal(tabela, operacao, registroId, dados = null) {
+        await lerLocal([tabela]);
+        await PacocaOfflineDB.gravarOperacaoLocal({userId: usuarioLocal, tabela, operacao, registroId, dados});
+        void PacocaOfflineSync.sincronizar();
+    }
+    async function lerLocal(tabelas) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) throw new Error("Acesso local encerrado.");
+        const local = await PacocaOfflineDB.lerDadosLocais(usuarioLocal, tabelas);
+        if (!local.inicializado) throw new Error("Conecte-se para completar a primeira sincronização.");
+        return local.tabelas;
+    }
+
 
     let custoSelecionadoParaExcluir = null;
     let custosCarregados = [];
@@ -993,61 +1010,12 @@
         btnConfirmarExclusaoCusto.textContent = "Verificando...";
 
         try {
-            // Confere novamente o registro no banco antes de excluir.
-            const { data: custo, error: erroCusto } = await supabase
-                .from("custos_producao")
-                .select("id, ativo")
-                .eq("id", id)
-                .maybeSingle();
-
-            if (erroCusto) throw erroCusto;
-
-            if (!custo) {
-                throw new Error("Este custo não foi encontrado ou não está mais disponível.");
-            }
-
-            if (custo.ativo) {
-                throw new Error(
-                    "Este custo está ativo e não pode ser excluído."
-                );
-            }
-
-            // Verifica se existem vendas que utilizam este custo.
-            const { count, error: erroVendas } = await supabase
-                .from("vendas")
-                .select("id", { count: "exact", head: true })
-                .eq("custo_producao_id", id);
-
-            if (erroVendas) throw erroVendas;
-
-            if (count > 0) {
-                throw new Error(
-                    "Este custo não pode ser excluído porque está vinculado a uma ou mais vendas."
-                );
-            }
-
-            btnConfirmarExclusaoCusto.textContent = "Excluindo...";
-
-            // A condição ativo=false protege contra exclusão de custo ativo.
-            const { data: excluido, error: erroExclusao } = await supabase
-                .from("custos_producao")
-                .delete()
-                .eq("id", id)
-                .eq("ativo", false)
-                .select("id");
-
-            if (erroExclusao) throw erroExclusao;
-
-            if (!excluido || excluido.length === 0) {
-                throw new Error(
-                    "O custo não foi excluído. Ele pode ter sido alterado ou não estar mais disponível."
-                );
-            }
+            await gravarLocal("custos_producao", "DELETE", id);
 
             fecharModalExclusaoCusto();
 
             mostrarMensagem(
-                "Custo de produção excluído com sucesso!",
+                "Custo de produção excluído no dispositivo.",
                 "success"
             );
 
@@ -1147,29 +1115,8 @@
             </tr>
         `;
 
-        const { data, error } = await supabase
-            .from("custos_producao")
-            .select("id, custo_pacoca, custo_saquinho, unidades_por_pacote, custo_pacote, ativo, criado_em")
-            .order("criado_em", { ascending: false });
-
-        if (error) {
-            console.error("Erro ao carregar custos:", error);
-
-            mostrarEstadoHistorico(
-                "Não foi possível carregar os custos",
-                "Verifique sua conexão e tente atualizar a página.",
-                "mascote-triste.png"
-            );
-
-            mostrarMensagem(
-                "Erro ao carregar custos: " + error.message,
-                "error"
-            );
-
-            return;
-        }
-
-        const custos = data || [];
+        const custos = (await lerLocal(["custos_producao"])).custos_producao
+            .sort((a, b) => Date.parse(b.criado_em) - Date.parse(a.criado_em));
 
         custosCarregados = custos;
 
@@ -1258,21 +1205,15 @@
         botao.textContent = "Salvando...";
 
         try {
-            // custo_pacote é calculado pelo próprio PostgreSQL.
-            // O trigger do banco desativa automaticamente o custo anterior.
-            const { error } = await supabase
-                .from("custos_producao")
-                .insert({
-                    custo_pacoca: custoPacoca,
-                    custo_saquinho: custoSaquinho,
-                    unidades_por_pacote: unidades,
-                    ativo: true
-                });
-
-            if (error) throw error;
+            await gravarLocal("custos_producao", "INSERT", null, {
+                custo_pacoca: custoPacoca,
+                custo_saquinho: custoSaquinho,
+                unidades_por_pacote: unidades,
+                ativo: true
+            });
 
             mostrarMensagem(
-                "Novo custo cadastrado com sucesso!",
+                "Novo custo cadastrado no dispositivo.",
                 "success"
             );
 
@@ -1299,12 +1240,14 @@
     });
 
     async function iniciarPagina() {
-        const { data, error } = await supabase.auth.getSession();
-
-        if (error || !data.session) {
-            window.location.replace("./login.html");
-            return;
-        }
+        try {
+                usuarioLocal = (await PacocaOfflineAuth.resolverAcesso(supabase)).userId;
+            } catch (erro) {
+                location.replace("./login.html");
+                return;
+            }
+            window.addEventListener("pacoca-sync-status", evento => { if (evento.detail.status === "synced") carregarCustos().catch(console.error); });
+            await PacocaOfflineSync.iniciar(supabase, usuarioLocal);
 
         supabase.auth.onAuthStateChange(evento => {
             if (evento === "SIGNED_OUT") {

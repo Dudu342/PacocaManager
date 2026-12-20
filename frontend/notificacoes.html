@@ -34,7 +34,8 @@
     <button class="acao" id="instalar">Instalar aplicativo</button>
   </section>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
 <script src="./js/push-config.js"></script><script src="./js/pwa.js"></script>
 <script>
 (() => {
@@ -45,7 +46,7 @@
   let assinaturaAtual = null;
   function status(msg){ $('status').textContent = msg; }
   function base64ToBytes(base64){ const padding = "=".repeat((4 - base64.length % 4) % 4); const raw = atob((base64 + padding).replace(/-/g,"+").replace(/_/g,"/")); return Uint8Array.from([...raw].map(c => c.charCodeAt(0))); }
-  async function usuario(){ const {data,error}=await client.auth.getUser(); if(error||!data.user) throw new Error("Entre na sua conta antes de configurar as notificações."); return data.user; }
+  async function usuario(){ if(!navigator.onLine) throw new Error("Conecte-se para configurar notificações."); if(PacocaOfflineAuth.logoutLocal()) throw new Error("Entre na sua conta."); const {data,error}=await client.auth.getUser(); if(error||!data.user) throw new Error("Entre na sua conta antes de configurar as notificações."); return data.user; }
   async function carregarPreferencias(){
     const user=await usuario();
     const {data,error}=await client.from("notificacoes_push_config").select("horario_diario, habilitado").eq("user_id",user.id).maybeSingle();

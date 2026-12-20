@@ -269,7 +269,7 @@
 
         <nav class="menu-links">
 
-            <a href="./despesas.html" class="menu-item active">
+            <a href="./index.html" class="menu-item">
                 <span>📊</span> Dashboard
             </a>
 
@@ -285,7 +285,7 @@
                 <span>💰</span> Pagamentos
             </a>
 
-            <a href="./despesas.html" class="menu-item">
+            <a href="./despesas.html" class="menu-item active" aria-current="page">
                 <span>🧾</span> Despesas
             </a>
 
@@ -428,12 +428,29 @@
 </div>
 
 <script src="./js/mascara-moeda.js"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
 <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    const { createClient } = window.supabase;
 
     const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
     const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    let usuarioLocal;
+    async function gravarLocal(tabela, operacao, registroId, dados = null) {
+        await lerLocal([tabela]);
+        await PacocaOfflineDB.gravarOperacaoLocal({userId: usuarioLocal, tabela, operacao, registroId, dados});
+        void PacocaOfflineSync.sincronizar();
+    }
+    async function lerLocal(tabelas) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) throw new Error("Acesso local encerrado.");
+        const local = await PacocaOfflineDB.lerDadosLocais(usuarioLocal, tabelas);
+        if (!local.inicializado) throw new Error("Conecte-se para completar a primeira sincronização.");
+        return local.tabelas;
+    }
+
 
     const CATEGORIA_ESTOQUE = "Compra de estoque";
     let despesas = [];
@@ -524,19 +541,8 @@
     async function carregarDespesas() {
         tabela.innerHTML = `<tr><td colspan="6" class="empty">Carregando lançamentos...</td></tr>`;
 
-        const { data, error } = await supabase
-            .from("despesas")
-            .select("id, descricao, categoria, valor, data_despesa, observacoes")
-            .order("data_despesa", { ascending: false });
-
-        if (error) {
-            console.error("Erro ao carregar despesas:", error);
-            tabela.innerHTML = `<tr><td colspan="6" class="empty"><div class="mascot-empty-copy"><img class="mascot-empty-art" src="./images/mascote-triste.png" alt="Paçoquinha triste"><strong>Não foi possível carregar as despesas</strong><span>${escaparHTML(error.message)}</span></div></td></tr>`;
-            mostrarMensagem("Erro ao carregar despesas: " + error.message, "error");
-            return false;
-        }
-
-        despesas = data || [];
+        despesas = (await lerLocal(["despesas"])).despesas
+            .sort((a, b) => Date.parse(b.data_despesa) - Date.parse(a.data_despesa));
         atualizarDashboard();
         renderizarTabela();
         return true;
@@ -667,12 +673,7 @@
         btnConfirmarExclusaoDespesa.textContent = "Excluindo...";
 
         try {
-            const { error } = await supabase
-                .from("despesas")
-                .delete()
-                .eq("id", id);
-
-            if (error) throw error;
+            await gravarLocal("despesas", "DELETE", id);
 
             if (String(campoIdEdicao.value) === String(id)) {
                 cancelarEdicaoDespesa();
@@ -681,7 +682,7 @@
             modalExcluirDespesa.classList.remove("ativo");
             despesaSelecionadaParaExcluir = null;
 
-            mostrarMensagem("Lançamento excluído com sucesso!", "success");
+            mostrarMensagem("Lançamento excluído no dispositivo.", "success");
             await carregarDespesas();
 
         } catch (erro) {
@@ -748,15 +749,10 @@
         btnSalvar.textContent = "Salvando...";
 
         try {
-            const resultado = idEdicao
-                ? await supabase.from("despesas").update(dadosDespesa).eq("id", idEdicao).select("id").single()
-                : await supabase.from("despesas").insert(dadosDespesa).select("id").single();
-
-            if (resultado.error) throw resultado.error;
-            if (!resultado.data) throw new Error("O banco não confirmou o salvamento do lançamento.");
+            await gravarLocal("despesas", idEdicao ? "UPDATE" : "INSERT", idEdicao, dadosDespesa);
 
             mostrarMensagem(
-                idEdicao ? "Lançamento atualizado com sucesso!" : "Lançamento registrado com sucesso!",
+                idEdicao ? "Lançamento atualizado no dispositivo." : "Lançamento registrado no dispositivo.",
                 "success"
             );
 
@@ -798,12 +794,14 @@
 
     async function iniciarPagina() {
         try {
-            const { data, error } = await supabase.auth.getSession();
-
-            if (error || !data.session) {
-                window.location.replace("./login.html");
+            try {
+                usuarioLocal = (await PacocaOfflineAuth.resolverAcesso(supabase)).userId;
+            } catch (erro) {
+                location.replace("./login.html");
                 return;
             }
+            window.addEventListener("pacoca-sync-status", evento => { if (evento.detail.status === "synced") carregarDespesas().catch(console.error); });
+            await PacocaOfflineSync.iniciar(supabase, usuarioLocal);
 
             supabase.auth.onAuthStateChange(event => {
                 if (event === "SIGNED_OUT") {

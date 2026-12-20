@@ -162,13 +162,29 @@
 </div>
 
 <script src="./js/mascara-moeda.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
 <script>
   'use strict';
 
   const SUPABASE_URL = 'https://szsogsjfcyjlfdvfwvad.supabase.co';
   const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc';
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    let usuarioLocal;
+    async function gravarLocal(tabela, operacao, registroId, dados = null) {
+        await lerLocal([tabela]);
+        await PacocaOfflineDB.gravarOperacaoLocal({userId: usuarioLocal, tabela, operacao, registroId, dados});
+        void PacocaOfflineSync.sincronizar();
+    }
+    async function lerLocal(tabelas) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) throw new Error("Acesso local encerrado.");
+        const local = await PacocaOfflineDB.lerDadosLocais(usuarioLocal, tabelas);
+        if (!local.inicializado) throw new Error("Conecte-se para completar a primeira sincronização.");
+        return local.tabelas;
+    }
+
 
   let vendas = [];
   let pagamentos = [];
@@ -420,26 +436,10 @@
     const tabela = $('tabelaPagamentos');
     tabela.innerHTML = '<tr class="empty-row"><td colspan="7" class="empty">Carregando dados...</td></tr>';
 
-    const consultas = await Promise.all([
-      supabaseClient.from('vendas')
-              .select('id, cliente_id, valor_total, data_venda')
-              .order('data_venda', { ascending: false }),
-      supabaseClient.from('pagamentos')
-              .select('id, venda_id, valor_pago, forma_pagamento, data_pagamento, observacoes')
-              .order('data_pagamento', { ascending: false }),
-      supabaseClient.from('clientes').select('id, nome, ativo'),
-      supabaseClient.from('saldos_iniciais')
-              .select('id, cliente_id, valor_inicial, observacoes, criado_em'),
-      supabaseClient.from('pagamentos_saldos_iniciais')
-              .select('id, saldo_inicial_id, valor_pago, forma_pagamento, data_pagamento, observacoes')
-              .order('data_pagamento', { ascending: false })
-    ]);
-
-    const consultaComErro = consultas.find(resultado => resultado.error);
-    if (consultaComErro) throw consultaComErro.error;
-
-    [vendas, pagamentos, clientes, saldosIniciais, pagamentosIniciais] =
-            consultas.map(resultado => resultado.data || []);
+    const dados = await lerLocal(["vendas", "pagamentos", "clientes", "saldos_iniciais", "pagamentos_saldos_iniciais"]);
+    ({ vendas, pagamentos, clientes, saldos_iniciais: saldosIniciais,
+        pagamentos_saldos_iniciais: pagamentosIniciais } = dados);
+    vendas.sort((a, b) => Date.parse(b.data_venda) - Date.parse(a.data_venda));
 
     atualizarIndicadores();
     carregarOpcoes();
@@ -576,12 +576,7 @@
     try {
       const nomeTabela = tipo === 'saldo' ? 'pagamentos_saldos_iniciais' : 'pagamentos';
 
-      const { error } = await supabaseClient
-              .from(nomeTabela)
-              .delete()
-              .eq('id', id);
-
-      if (error) throw error;
+      await gravarLocal(nomeTabela, "DELETE", id);
 
       if ($('pagamentoEditando').value === String(id) && $('pagamentoTipoEditando').value === tipo) {
         cancelarEdicaoPagamento();
@@ -706,11 +701,11 @@
       const tipo = idEdicao ? tipoEdicao : escolha.tipo;
       const nomeTabela = tipo === 'saldo' ? 'pagamentos_saldos_iniciais' : 'pagamentos';
       const dadosPagamento = { valor_pago: valorPago, forma_pagamento: forma, observacoes };
-      const resultado = idEdicao
-              ? await supabaseClient.from(nomeTabela).update(dadosPagamento).eq('id', idEdicao).select('id').single()
-              : await supabaseClient.from(nomeTabela).insert({ ...(tipo === 'saldo' ? {saldo_inicial_id:escolha.id} : {venda_id:escolha.id}), ...dadosPagamento });
-      if (resultado.error) throw resultado.error;
-      mostrarMensagem(idEdicao ? 'Pagamento atualizado com sucesso!' : 'Pagamento registrado com sucesso!', 'success');
+      if (!idEdicao) {
+        dadosPagamento[tipo === "saldo" ? "saldo_inicial_id" : "venda_id"] = escolha.id;
+      }
+      await gravarLocal(nomeTabela, idEdicao ? "UPDATE" : "INSERT", idEdicao, dadosPagamento);
+      mostrarMensagem(idEdicao ? 'Pagamento atualizado no dispositivo.' : 'Pagamento registrado no dispositivo.', 'success');
       cancelarEdicaoPagamento();
       await carregarDados();
     } catch (erro) {
@@ -739,12 +734,14 @@
 
   (async function iniciarPagina() {
     try {
-      const { data, error } = await supabaseClient.auth.getSession();
-
-      if (error || !data.session) {
-        window.location.replace('./login.html');
-        return;
-      }
+      try {
+                usuarioLocal = (await PacocaOfflineAuth.resolverAcesso(supabaseClient)).userId;
+            } catch (erro) {
+                location.replace("./login.html");
+                return;
+            }
+            window.addEventListener("pacoca-sync-status", evento => { if (evento.detail.status === "synced") carregarDados().catch(console.error); });
+            await PacocaOfflineSync.iniciar(supabaseClient, usuarioLocal);
 
       supabaseClient.auth.onAuthStateChange(evento => {
         if (evento === 'SIGNED_OUT') {

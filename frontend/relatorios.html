@@ -246,11 +246,14 @@
 </div>
 
 <!-- Bibliotecas de exportação -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="./js/vendor/jspdf.min.js"></script>
+<script src="./js/vendor/jspdf-autotable.min.js"></script>
+<script src="./js/vendor/docx.min.js"></script>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
 
 <script>
     'use strict';
@@ -262,6 +265,14 @@
         SUPABASE_URL,
         SUPABASE_PUBLISHABLE_KEY
     );
+    let usuarioLocal;
+    async function lerLocal(tabelas) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) throw new Error("Acesso local encerrado.");
+        const local = await PacocaOfflineDB.lerDadosLocais(usuarioLocal, tabelas);
+        if (!local.inicializado) throw new Error("Conecte-se para completar a primeira sincronização.");
+        return local.tabelas;
+    }
+
 
     const $ = id => document.getElementById(id);
 
@@ -345,26 +356,6 @@
         return inicioDoDia(dataISO(data));
     }
 
-    async function buscarTodas(criarConsulta) {
-        const resultados = [];
-        const tamanhoPagina = 1000;
-
-        for (let inicio = 0; ; inicio += tamanhoPagina) {
-            const { data, error } = await criarConsulta()
-                .range(inicio, inicio + tamanhoPagina - 1);
-
-            if (error) throw error;
-
-            const pagina = data || [];
-
-            resultados.push(...pagina);
-
-            if (pagina.length < tamanhoPagina) break;
-        }
-
-        return resultados;
-    }
-
     function definirPeriodo(inicio, fim) {
         $('inicio').value = dataISO(inicio);
         $('fim').value = dataISO(fim);
@@ -402,30 +393,6 @@
             new Date(hoje.getFullYear(), 0, 1),
             hoje
         );
-    }
-
-    async function buscarPagamentosDasVendas(vendasPeriodo, limiteFim) {
-        if (!vendasPeriodo.length) return [];
-
-        const ids = vendasPeriodo.map(venda => venda.id);
-        const todosPagamentos = [];
-
-        for (let inicio = 0; inicio < ids.length; inicio += 100) {
-            const grupoIds = ids.slice(inicio, inicio + 100);
-
-            const pagamentosGrupo = await buscarTodas(() =>
-                supabaseClient
-                    .from('pagamentos')
-                    .select('id, venda_id, valor_pago, data_pagamento')
-                    .in('venda_id', grupoIds)
-                    .lt('data_pagamento', limiteFim)
-                    .order('data_pagamento', { ascending: true })
-            );
-
-            todosPagamentos.push(...pagamentosGrupo);
-        }
-
-        return todosPagamentos;
     }
 
     function atualizarBotoesExportacao(estado) {
@@ -485,68 +452,21 @@
         try {
             const limiteFim = inicioDiaSeguinte(fim);
 
-            const [
-                vendasPeriodo,
-                pagamentosVendasPeriodo,
-                despesasPeriodo,
-                pagamentosSaldosPeriodo,
-                clientes
-            ] = await Promise.all([
-                buscarTodas(() =>
-                    supabaseClient
-                        .from('vendas')
-                        .select(`
-                            id,
-                            cliente_id,
-                            quantidade_pacotes,
-                            unidades_por_pacote,
-                            quantidade_pacocas,
-                            custo_total,
-                            valor_total,
-                            valor_desconto,
-                            data_venda
-                        `)
-                        .gte('data_venda', inicioDoDia(inicio))
-                        .lt('data_venda', limiteFim)
-                        .order('data_venda', { ascending: true })
-                ),
-
-                buscarTodas(() =>
-                    supabaseClient
-                        .from('pagamentos')
-                        .select('id, venda_id, valor_pago, data_pagamento')
-                        .gte('data_pagamento', inicioDoDia(inicio))
-                        .lt('data_pagamento', limiteFim)
-                        .order('data_pagamento', { ascending: true })
-                ),
-
-                buscarTodas(() =>
-                    supabaseClient
-                        .from('despesas')
-                        .select('id, descricao, categoria, valor, data_despesa, observacoes')
-                        .gte('data_despesa', inicioDoDia(inicio))
-                        .lt('data_despesa', limiteFim)
-                        .order('data_despesa', { ascending: true })
-                ),
-
-                buscarTodas(() =>
-                    supabaseClient
-                        .from('pagamentos_saldos_iniciais')
-                        .select('id, saldo_inicial_id, valor_pago, data_pagamento')
-                        .gte('data_pagamento', inicioDoDia(inicio))
-                        .lt('data_pagamento', limiteFim)
-                        .order('data_pagamento', { ascending: true })
-                ),
-
-                buscarTodas(() =>
-                    supabaseClient
-                        .from('clientes')
-                        .select('id, nome, ativo')
-                )
-            ]);
-
-            const pagamentosDasVendasAteFim =
-                await buscarPagamentosDasVendas(vendasPeriodo, limiteFim);
+            const dadosLocais = await lerLocal(["vendas", "pagamentos", "despesas", "pagamentos_saldos_iniciais", "clientes"]);
+            const noPeriodo = (lista, campo) => lista.filter(item => {
+                const valor = item[campo];
+                if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return valor >= inicio && valor <= fim;
+                const instante = Date.parse(valor);
+                return instante >= Date.parse(inicioDoDia(inicio)) && instante < Date.parse(limiteFim);
+            }).sort((a, b) => Date.parse(a[campo]) - Date.parse(b[campo]));
+            const vendasPeriodo = noPeriodo(dadosLocais.vendas, "data_venda");
+            const pagamentosVendasPeriodo = noPeriodo(dadosLocais.pagamentos, "data_pagamento");
+            const despesasPeriodo = noPeriodo(dadosLocais.despesas, "data_despesa");
+            const pagamentosSaldosPeriodo = noPeriodo(dadosLocais.pagamentos_saldos_iniciais, "data_pagamento");
+            const clientes = dadosLocais.clientes;
+            const idsVendas = new Set(vendasPeriodo.map(venda => venda.id));
+            const pagamentosDasVendasAteFim = dadosLocais.pagamentos.filter(pagamento =>
+                idsVendas.has(pagamento.venda_id) && Date.parse(pagamento.data_pagamento) < Date.parse(limiteFim));
 
             const faturamento = vendasPeriodo.reduce(
                 (total, venda) =>
@@ -1344,13 +1264,14 @@
 
     async function iniciarPagina() {
         try {
-            const { data, error } =
-                await supabaseClient.auth.getSession();
-
-            if (error || !data.session) {
-                window.location.replace('./login.html');
+            try {
+                usuarioLocal = (await PacocaOfflineAuth.resolverAcesso(supabaseClient)).userId;
+            } catch (erro) {
+                location.replace("./login.html");
                 return;
             }
+            
+            await PacocaOfflineSync.iniciar(supabaseClient, usuarioLocal);
 
             supabaseClient.auth.onAuthStateChange(evento => {
                 if (evento === 'SIGNED_OUT') {

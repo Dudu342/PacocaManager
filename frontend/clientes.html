@@ -842,14 +842,19 @@
   </section>
 </div>
 
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-sync.js"></script>
+<script src="./js/offline-db.js"></script>
 <script type="module">
-  import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+  const { createClient } = window.supabase;
 
   const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
   const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
 
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+  let usuarioLocal = null;
   let clientes = [];
   let vendas = [];
   let pagamentos = [];
@@ -1172,37 +1177,37 @@ Obrigado!`;
     `;
 
     try {
-      const consultas = await Promise.all([
-        supabase.from("clientes")
-                .select("id, nome, telefone, observacoes, ativo")
-                .order("nome", { ascending: true }),
+      const dados = await PacocaOfflineDB.lerDadosLocais(
+        usuarioLocal,
+        [
+          "clientes",
+          "vendas",
+          "pagamentos",
+          "saldos_iniciais",
+          "pagamentos_saldos_iniciais"
+        ]
+      );
 
-        supabase.from("vendas")
-                .select("id, cliente_id, valor_total"),
-
-        supabase.from("pagamentos")
-                .select("venda_id, valor_pago"),
-
-        supabase.from("saldos_iniciais")
-                .select("id, cliente_id, valor_inicial"),
-
-        supabase.from("pagamentos_saldos_iniciais")
-                .select("saldo_inicial_id, valor_pago")
-      ]);
-
-      const consultaComErro = consultas.find(resultado => resultado.error);
-
-      if (consultaComErro) {
-        throw consultaComErro.error;
+      if (!dados.inicializado) {
+        throw new Error(
+          "A primeira sincronizacao ainda nao foi concluida."
+        );
       }
 
-      [
-        clientes,
-        vendas,
-        pagamentos,
-        saldosIniciais,
-        pagamentosIniciais
-      ] = consultas.map(resultado => resultado.data || []);
+      clientes = dados.tabelas.clientes.sort(
+        (a, b) => String(a.nome || "").localeCompare(
+          String(b.nome || ""),
+          "pt-BR"
+        )
+      );
+
+      vendas = dados.tabelas.vendas;
+      pagamentos = dados.tabelas.pagamentos;
+      saldosIniciais = dados.tabelas.saldos_iniciais;
+      pagamentosIniciais =
+        dados.tabelas.pagamentos_saldos_iniciais;
+
+      console.log("[Pacoca Clientes] Dados locais carregados.");
 
       calcularPendencias();
       atualizarContadores();
@@ -1213,7 +1218,7 @@ Obrigado!`;
 
       mostrarEstadoVazio(
               "Não foi possível carregar os clientes",
-              "Verifique a conexão e tente atualizar a página.",
+              "Confira a disponibilidade dos dados locais e a sincronização inicial.",
               "mascote-triste.png"
       );
 
@@ -1271,13 +1276,29 @@ Obrigado!`;
     botaoConfirmarDesativacao.textContent = "Excluindo...";
 
     try {
-      const { error } = await supabase.rpc("excluir_cliente", {
-        p_cliente_id: cliente.id
+      if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) {
+        throw new Error("Autorizacao local invalida.");
+      }
+
+      const dadosLocais = await PacocaOfflineDB.lerDadosLocais(
+        usuarioLocal,
+        ["clientes"]
+      );
+
+      if (!dadosLocais.inicializado) {
+        throw new Error("Sincronizacao inicial necessaria.");
+      }
+
+      await PacocaOfflineDB.gravarOperacaoLocal({
+        userId: usuarioLocal,
+        tabela: "clientes",
+        operacao: "DELETE",
+        dados: { confirmar_cascata: true },
+        registroId: cliente.id,
+        dependencias: []
       });
 
-      if (error) {
-        throw error;
-      }
+      PacocaOfflineSync.sincronizar();
 
       confirmOverlay.hidden = true;
       clienteSelecionadoParaDesativar = null;
@@ -1286,7 +1307,7 @@ Obrigado!`;
         limparFormulario();
       }
 
-      mostrarMensagem("Cliente e seus registros excluídos com sucesso!", "success");
+      mostrarMensagem("Cliente excluido localmente! Sincronizacao automatica pendente.", "success");
 
       await carregarClientes();
 
@@ -1360,35 +1381,46 @@ Obrigado!`;
     botaoSalvar.textContent = "Salvando...";
 
     try {
-      let resultado;
-
-      if (id) {
-        resultado = await supabase
-                .from("clientes")
-                .update(cliente)
-                .eq("id", id)
-                .select("id")
-                .single();
-
-      } else {
-        resultado = await supabase
-                .from("clientes")
-                .insert({ ...cliente, ativo: true })
-                .select("id")
-                .single();
+      if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) {
+        throw new Error("Autorizacao local invalida.");
       }
 
-      if (resultado.error) {
-        throw resultado.error;
+      const dadosLocais = await PacocaOfflineDB.lerDadosLocais(
+        usuarioLocal,
+        ["clientes"]
+      );
+
+      if (!dadosLocais.inicializado) {
+        throw new Error("A primeira sincronizacao ainda nao foi concluida.");
       }
+
+      const registroId = id || PacocaOfflineDB.gerarUUID();
+
+      const dados = id
+        ? cliente
+        : {
+            ...cliente,
+            ativo: true,
+            criado_em: new Date().toISOString()
+          };
+
+      await PacocaOfflineDB.gravarOperacaoLocal({
+        userId: usuarioLocal,
+        tabela: "clientes",
+        operacao: id ? "UPDATE" : "INSERT",
+        registroId,
+        dados,
+        dependencias: []
+      });
 
       mostrarMensagem(
               id
-                      ? "Cliente atualizado com sucesso!"
-                      : "Cliente cadastrado com sucesso!",
+                      ? "Cliente atualizado localmente! Sincronizacao automatica pendente."
+                      : "Cliente cadastrado localmente! Sincronizacao automatica pendente.",
               "success"
       );
 
+      PacocaOfflineSync.sincronizar();
       limparFormulario();
       await carregarClientes();
 
@@ -1416,20 +1448,40 @@ Obrigado!`;
           .addEventListener("input", renderizarClientes);
 
   async function iniciarPagina() {
-    const { data, error } = await supabase.auth.getSession();
+    try {
+      const acesso =
+        await PacocaOfflineAuth.resolverAcesso(supabase);
 
-    if (error || !data.session) {
+      usuarioLocal = acesso.userId;
+
+    } catch (erro) {
+      console.warn("[Pacoca Auth]", erro.message);
       window.location.replace("./login.html");
       return;
     }
 
-    supabase.auth.onAuthStateChange(evento => {
-      if (evento === "SIGNED_OUT") {
-        window.location.replace("./login.html");
+    window.addEventListener(
+      "pacoca-sync-status",
+      evento => {
+        if (evento.detail.status === "synced") {
+          carregarClientes();
+        }
       }
-    });
+    );
 
-    await carregarClientes();
+    try {
+      await PacocaOfflineSync.iniciar(
+        supabase,
+        usuarioLocal
+      );
+
+      await carregarClientes();
+
+      console.log("[Pacoca Clientes] Motor inicializado.");
+
+    } catch (erro) {
+      mostrarMensagem(erro.message, "error");
+    }
   }
 
   iniciarPagina();

@@ -115,13 +115,24 @@
     <div class="detail-grid"><div><strong>Dados anteriores</strong><pre id="dadosAnteriores">—</pre></div><div><strong>Dados novos</strong><pre id="dadosNovos">—</pre></div></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button id="fecharDetalhes" type="button">Fechar</button></div>
 </dialog>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
 <script>
 (() => {
     "use strict";
     const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
     const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
     const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let usuarioLocal;
+    async function lerLocal(tabelas) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) throw new Error("Acesso local encerrado.");
+        const local = await PacocaOfflineDB.lerDadosLocais(usuarioLocal, tabelas);
+        if (!local.inicializado) throw new Error("Conecte-se para completar a primeira sincronização.");
+        return local.tabelas;
+    }
+
     const $ = id => document.getElementById(id);
     const porPagina = 50;
     let pagina = 0;
@@ -153,24 +164,20 @@
         $("status").textContent = "Consultando histórico...";
         $("historico").innerHTML = '<tr><td colspan="5">Carregando...</td></tr>';
         const inicio = pagina * porPagina;
-        let consulta = supabase.from("historico_alteracoes")
-            .select("*", {count:"exact"})
-            .order("criado_em", {ascending:false})
-            .range(inicio, inicio + porPagina - 1);
-        if ($("filtroTabela").value) consulta = consulta.eq("tabela", $("filtroTabela").value);
-        if ($("filtroOperacao").value) consulta = consulta.eq("operacao", $("filtroOperacao").value);
-        const {data,error,count} = await consulta;
-        if (error) {
-            mostrarErro(error.message.includes("historico_alteracoes")
-                ? "A tabela de histórico ainda não foi criada. Execute o arquivo supabase/001_historico_alteracoes.sql no SQL Editor do Supabase."
-                : "Erro ao consultar o histórico: " + error.message);
-            $("btnAnterior").disabled = true;
-            $("btnProximo").disabled = true;
+        let dados;
+        try {
+            dados = (await lerLocal(["historico_alteracoes"])).historico_alteracoes;
+        } catch (erro) {
+            mostrarErro(erro.message);
             return;
         }
-        registros = data || [];
-        const { data: usuarioAtualData } = await supabase.auth.getUser();
-        const usuarioAtualId = usuarioAtualData.user?.id;
+        const filtrados = dados.filter(item =>
+            (!$("filtroTabela").value || item.tabela === $("filtroTabela").value) &&
+            (!$("filtroOperacao").value || item.operacao === $("filtroOperacao").value)
+        ).sort((a, b) => Date.parse(b.criado_em) - Date.parse(a.criado_em));
+        const count = filtrados.length;
+        registros = filtrados.slice(inicio, inicio + porPagina);
+        const usuarioAtualId = usuarioLocal;
         $("status").textContent = count
             ? count.toLocaleString("pt-BR") + " registro(s) encontrado(s)."
             : "Nenhuma alteração encontrada para os filtros selecionados.";
@@ -196,11 +203,14 @@
         $("currentDate").textContent = new Date().toLocaleDateString("pt-BR", {
             day:"2-digit",month:"long",year:"numeric"
         });
-        const {data,error} = await supabase.auth.getSession();
-        if (error || !data.session) {
-            window.location.replace("./login.html");
-            return;
-        }
+        try {
+                usuarioLocal = (await PacocaOfflineAuth.resolverAcesso(supabase)).userId;
+            } catch (erro) {
+                location.replace("./login.html");
+                return;
+            }
+            
+            await PacocaOfflineSync.iniciar(supabase, usuarioLocal);
         $("btnFiltrar").addEventListener("click", () => { pagina = 0; carregarHistorico(); });
         $("btnAnterior").addEventListener("click", () => { if (pagina > 0) { pagina--; carregarHistorico(); } });
         $("btnProximo").addEventListener("click", () => { pagina++; carregarHistorico(); });

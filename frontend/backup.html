@@ -664,8 +664,8 @@
             <h3>Restaurar backup</h3>
             <p class="backup-description">
                 Selecione um arquivo JSON exportado pelo Paçoca Manager para recuperar
-                os registros. A restauração atualiza registros com o mesmo identificador
-                e adiciona os que ainda não existem, sem apagar os demais dados da conta.
+                os registros ausentes. Os registros que já existem são preservados.
+                Sem internet, o pedido fica salvo neste aparelho.
             </p>
 
             <div class="restore-controls" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
@@ -678,7 +678,7 @@
             <div class="status" id="restoreStatus" role="status" aria-live="polite"></div>
             <p class="warning">
                 Recomendação: gere um backup dos dados atuais antes de restaurar.
-                Não feche esta página enquanto a recuperação estiver em andamento.
+                Você pode reabrir o aplicativo para retomar um pedido pendente.
             </p>
         </section>
 
@@ -693,8 +693,7 @@
         <h2 id="tituloModalRestauracao">Confirmar restauração</h2>
         <p>
             Tem certeza de que deseja restaurar os dados deste backup?
-            Os registros com o mesmo identificador serão atualizados e os
-            registros que ainda não existem serão adicionados.
+            A restauração adiciona os registros ausentes e preserva os que já existem.
         </p>
         <div class="modal-warning">
             Essa operação pode alterar os dados atuais da sua conta.
@@ -711,7 +710,11 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-db.js"></script>
+<script src="./js/offline-sync.js"></script>
+<script src="./js/validar-backup.js"></script>
 
 <script>
     (() => {
@@ -726,6 +729,14 @@
             SUPABASE_URL,
             SUPABASE_KEY
         );
+    let usuarioLocal;
+    async function lerLocal(tabelas) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) throw new Error("Acesso local encerrado.");
+        const local = await PacocaOfflineDB.lerDadosLocais(usuarioLocal, tabelas);
+        if (!local.inicializado) throw new Error("Conecte-se para completar a primeira sincronização.");
+        return local.tabelas;
+    }
+
 
         const $ = (id) => document.getElementById(id);
 
@@ -756,33 +767,6 @@
                 minute: "2-digit",
                 second: "2-digit"
             });
-        }
-
-        async function buscarTodosRegistros(tabela) {
-            const registros = [];
-            const tamanhoPagina = 1000;
-
-            for (let inicio = 0; ; inicio += tamanhoPagina) {
-
-                const { data, error } = await supabase
-                    .from(tabela)
-                    .select("*")
-                    .range(inicio, inicio + tamanhoPagina - 1);
-
-                if (error) {
-                    throw new Error(
-                        "Erro ao consultar a tabela " + tabela + ": " + error.message
-                    );
-                }
-
-                registros.push(...(data || []));
-
-                if (!data || data.length < tamanhoPagina) {
-                    break;
-                }
-            }
-
-            return registros;
         }
 
         function baixarArquivo(backup) {
@@ -835,35 +819,15 @@
 
             try {
 
-                const { data: usuarioData, error: usuarioErro } =
-                    await supabase.auth.getUser();
-
-                if (usuarioErro || !usuarioData.user) {
-                    throw new Error("Sua sessão expirou. Entre novamente no sistema.");
-                }
-
-                const dados = {};
-                let totalRegistros = 0;
-
-                for (const tabela of tabelasBackup) {
-
-                    mostrarStatus(
-                        "Exportando tabela: " + tabela + "...",
-                        "loading"
-                    );
-
-                    const registros = await buscarTodosRegistros(tabela);
-
-                    dados[tabela] = registros;
-                    totalRegistros += registros.length;
-                }
+                const dados = await lerLocal(tabelasBackup);
+                const totalRegistros = Object.values(dados).reduce((soma, lista) => soma + lista.length, 0);
 
                 const backup = {
                     aplicativo: "Paçoca Manager",
                     tipo: "backup_completo",
                     versao: 2,
                     data_backup: new Date().toISOString(),
-                    usuario_id: usuarioData.user.id,
+                    usuario_id: usuarioLocal,
                     total_registros: totalRegistros,
                     tabelas: dados
                 };
@@ -907,17 +871,6 @@
             status.textContent = mensagem;
         }
 
-        const ordemRestauracao = [
-            "clientes",
-            "custos_producao",
-            "despesas",
-            "saldos_iniciais",
-            "vendas",
-            "pagamentos_saldos_iniciais",
-            "pagamentos",
-            "historico_alteracoes"
-        ];
-
         function abrirModalRestauracao() {
             const modal = $("modalConfirmacaoRestauracao");
             modal.classList.add("open");
@@ -945,196 +898,41 @@
             abrirModalRestauracao();
         }
 
-        async function restaurarBackup() {
-            const botao = $("btnRestaurar");
-            const botaoConfirmar = $("btnConfirmarRestauracao");
-            const botaoCancelar = $("btnCancelarRestauracao");
-            const arquivo = $("arquivoBackup").files[0];
-
-            fecharModalRestauracao();
-
-            if (!arquivo) {
+        async function atualizarRestauracao() {
+            const pedido = await PacocaOfflineSync.consultarRestauracao(usuarioLocal);
+            if (!pedido) return;
+            if (pedido.status === "pending") {
                 mostrarStatusRestauracao(
-                    "Selecione primeiro um arquivo de backup JSON.",
-                    "error"
+                    "Backup salvo neste aparelho. O envio começa quando houver internet e a fila de lançamentos estiver em dia.",
+                    "loading"
                 );
-                return;
-            }
-
-            botao.disabled = true;
-            botaoConfirmar.disabled = true;
-            botaoCancelar.disabled = true;
-            botao.textContent = "⏳ Restaurando...";
-            mostrarStatusRestauracao("Lendo e validando o arquivo...", "loading");
-
-            let totalRestaurado = 0;
-            let tabelaAtual = "validação";
-
-            try {
-                const { data: usuarioData, error: usuarioErro } =
-                    await supabase.auth.getUser();
-
-                if (usuarioErro || !usuarioData.user) {
-                    throw new Error("Sua sessão expirou. Entre novamente no sistema.");
-                }
-
-                const conteudo = await arquivo.text();
-                let backup;
-
-                try {
-                    backup = JSON.parse(conteudo);
-                } catch {
-                    throw new Error("O arquivo selecionado não contém um JSON válido.");
-                }
-
-                if (!backup || backup.aplicativo !== "Paçoca Manager" ||
-                    backup.tipo !== "backup_completo" ||
-                    ![1, 2].includes(Number(backup.versao)) ||
-                    !backup.tabelas || typeof backup.tabelas !== "object") {
-                    throw new Error("Este arquivo não é um backup compatível do Paçoca Manager.");
-                }
-
-                if (backup.usuario_id !== usuarioData.user.id) {
-                    throw new Error(
-                        "Este backup pertence a outra conta. Entre na conta que o gerou para restaurá-lo."
-                    );
-                }
-
-                const tabelasObrigatorias = [
-                    "clientes",
-                    "custos_producao",
-                    "despesas",
-                    "pagamentos",
-                    "saldos_iniciais",
-                    "pagamentos_saldos_iniciais",
-                    "vendas"
-                ];
-
-                for (const tabela of tabelasObrigatorias) {
-                    if (!Array.isArray(backup.tabelas[tabela])) {
-                        throw new Error(
-                            "O backup está incompleto: não foi encontrada a lista da tabela " +
-                            tabela + "."
-                        );
-                    }
-                }
-
-                if (Number(backup.versao) >= 2 &&
-                    !Array.isArray(backup.tabelas.historico_alteracoes)) {
-                    throw new Error(
-                        "O backup versão 2 não contém o histórico de alterações."
-                    );
-                }
-
-                /*
-                 * Valida todos os registros antes de gravar qualquer tabela.
-                 * Assim, erros de estrutura ou vínculo são detectados antes
-                 * de iniciar a restauração.
-                 */
-                for (const tabela of ordemRestauracao) {
-                    const registros = backup.tabelas[tabela] || [];
-
-                    if (!Array.isArray(registros)) {
-                        throw new Error(
-                            "A lista da tabela " + tabela + " não é válida."
-                        );
-                    }
-
-                    for (const registro of registros) {
-                        if (!registro || typeof registro !== "object" ||
-                            Array.isArray(registro)) {
-                            throw new Error(
-                                "O backup contém um registro inválido na tabela " +
-                                tabela + "."
-                            );
-                        }
-
-                        if (!registro.id) {
-                            throw new Error(
-                                "Foi encontrado um registro sem identificador na tabela " +
-                                tabela + "."
-                            );
-                        }
-
-                        if (registro.user_id !== usuarioData.user.id) {
-                            throw new Error(
-                                "O backup contém um registro sem vínculo válido com sua conta na tabela " +
-                                tabela + ". Nenhum dado foi restaurado."
-                            );
-                        }
-                    }
-                }
-
-                for (const tabela of ordemRestauracao) {
-                    const registros = backup.tabelas[tabela] || [];
-                    if (!registros.length) continue;
-
-                    tabelaAtual = tabela;
-
-                    mostrarStatusRestauracao(
-                        "Restaurando " + tabela + " (" +
-                        registros.length.toLocaleString("pt-BR") +
-                        " registros)...",
-                        "loading"
-                    );
-
-                    for (let inicio = 0; inicio < registros.length; inicio += 200) {
-                        const loteOriginal = registros.slice(inicio, inicio + 200);
-
-                        /*
-                         * custo_pacote é uma coluna gerada pelo banco na tabela
-                         * custos_producao. O PostgreSQL não permite enviar um
-                         * valor explícito para ela; por isso, removemos a
-                         * propriedade e deixamos o banco calculá-la.
-                         */
-                        const lote = loteOriginal.map((registro) => {
-                            const copia = { ...registro };
-
-                            if (tabela === "custos_producao") {
-                                delete copia.custo_pacote;
-                            }
-
-                            return copia;
-                        });
-
-                        const { error } = await supabase
-                            .from(tabela)
-                            .upsert(lote, { onConflict: "id" });
-
-                        if (error) {
-                            throw new Error(
-                                "Falha ao restaurar " + tabela + ": " +
-                                error.message +
-                                ". " + totalRestaurado.toLocaleString("pt-BR") +
-                                " registros de tabelas anteriores foram processados. " +
-                                "A restauração não foi concluída por completo."
-                            );
-                        }
-
-                        totalRestaurado += lote.length;
-                    }
-                }
-
+            } else if (pedido.status === "blocked") {
+                mostrarStatusRestauracao("Restauração recusada pelo servidor: " + pedido.mensagem, "error");
+            } else if (pedido.status === "confirmed") {
                 mostrarStatusRestauracao(
-                    "Restauração concluída! " +
-                    totalRestaurado.toLocaleString("pt-BR") +
-                    " registros foram restaurados/processados em todas as tabelas do backup. " +
-                    "Atualize as outras páginas para visualizar os dados.",
+                    "Restauração concluída. Registros recuperados: " + pedido.resultado.inseridos +
+                    ". Registros existentes preservados: " + pedido.resultado.existentes_preservados + ".",
                     "success"
                 );
+            }
+        }
 
+        async function restaurarBackup() {
+            const botao = $("btnRestaurar");
+            const arquivo = $("arquivoBackup").files[0];
+            fecharModalRestauracao();
+            if (!arquivo || botao.disabled) return;
+
+            botao.disabled = true;
+            try {
+                const backup = JSON.parse(await arquivo.text());
+                PacocaValidarBackup.validar(backup, usuarioLocal);
+                await PacocaOfflineSync.agendarRestauracao(backup);
+                await atualizarRestauracao();
             } catch (erro) {
-                console.error("Erro ao restaurar backup:", erro);
-
-                mostrarStatusRestauracao(
-                    "Não foi possível concluir a restauração: " + erro.message,
-                    "error"
-                );
+                mostrarStatusRestauracao("Não foi possível agendar a restauração: " + erro.message, "error");
             } finally {
                 botao.disabled = false;
-                botaoConfirmar.disabled = false;
-                botaoCancelar.disabled = false;
-                botao.textContent = "♻️ Restaurar backup selecionado";
             }
         }
 
@@ -1147,12 +945,18 @@
                     year: "numeric"
                 });
 
-            const { data, error } = await supabase.auth.getSession();
-
-            if (error || !data.session) {
-                window.location.replace("./login.html");
+            try {
+                usuarioLocal = (await PacocaOfflineAuth.resolverAcesso(supabase)).userId;
+            } catch (erro) {
+                location.replace("./login.html");
                 return;
             }
+            
+            window.addEventListener("pacoca-sync-status", () => {
+                atualizarRestauracao().catch(console.error);
+            });
+            await PacocaOfflineSync.iniciar(supabase, usuarioLocal);
+            await atualizarRestauracao();
 
             $("btnBackup").addEventListener("click", gerarBackup);
 
@@ -1202,3 +1006,4 @@
     <script src="./js/pwa.js"></script>
 </body>
 </html>
+

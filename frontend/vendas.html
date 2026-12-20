@@ -958,8 +958,12 @@
     </div>
 </div>
 
+<script src="./js/vendor/supabase.min.js"></script>
+<script src="./js/offline-auth.js"></script>
+<script src="./js/offline-sync.js"></script>
+<script src="./js/offline-db.js"></script>
 <script type="module">
-    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    const { createClient } = window.supabase;
 
     const SUPABASE_URL = "https://szsogsjfcyjlfdvfwvad.supabase.co";
     const SUPABASE_KEY = "sb_publishable_gXOd3-fQptRChIz_78aCpg_DGEPhUgc";
@@ -967,6 +971,26 @@
     const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let vendas = [];
+    let usuarioLocal = null;
+    let custoAtivo = null;
+    let leituraInicialConcluida = false;
+
+    async function lerTabelaLocal(tabela) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) {
+            throw new Error("Autorizacao local invalida.");
+        }
+
+        const dados = await PacocaOfflineDB.lerDadosLocais(
+            usuarioLocal,
+            [tabela]
+        );
+
+        if (!dados.inicializado) {
+            throw new Error("Sincronizacao inicial necessaria.");
+        }
+
+        return dados.tabelas[tabela];
+    }
     let clientesPorId = new Map();
     let unidadesPorPacote = 4;
     let vendaEmEdicaoId = null;
@@ -1078,20 +1102,30 @@
         const bruto = obterValorMonetario("valorTotal");
         const desconto = obterValorMonetario("desconto");
 
-        $("resumoPacocas").textContent = quantidade * unidadesPorPacote;
+        $("resumoPacocas").textContent = quantidade * (
+            vendaEmEdicaoId
+                ? Number(
+                    vendas.find(item =>
+                        item.id === vendaEmEdicaoId
+                    )?.unidades_por_pacote || unidadesPorPacote
+                )
+                : unidadesPorPacote
+        );
         $("resumoBruto").textContent = moeda(bruto);
         $("resumoDesconto").textContent = moeda(desconto);
         $("resumoValor").textContent = moeda(Math.max(0, bruto - desconto));
     }
 
     async function carregarConfiguracaoCusto() {
-        const { data, error } = await supabase
-            .from("custos_producao")
-            .select("unidades_por_pacote")
-            .eq("ativo", true)
-            .maybeSingle();
+        const custos = await lerTabelaLocal("custos_producao");
+        const ativos = custos.filter(item => item.ativo);
 
-        if (error) throw error;
+        if (ativos.length > 1) {
+            throw new Error("Mais de um custo ativo encontrado.");
+        }
+
+        const data = ativos[0] || null;
+        custoAtivo = data;
 
         if (!data) {
             unidadesPorPacote = 4;
@@ -1119,12 +1153,14 @@
     async function carregarClientes() {
         const select = $("cliente");
 
-        const { data, error } = await supabase
-            .from("clientes")
-            .select("id,nome,ativo")
-            .order("nome", { ascending: true });
+        const data = await lerTabelaLocal("clientes");
 
-        if (error) throw error;
+        data.sort((a, b) =>
+            String(a.nome).localeCompare(
+                String(b.nome),
+                "pt-BR"
+            )
+        );
 
         clientesPorId = new Map(
             (data || []).map(cliente => [String(cliente.id), cliente])
@@ -1241,21 +1277,11 @@
             </tr>
         `;
 
-        const { data, error } = await supabase
-            .from("vendas")
-            .select(`
-                id,
-                cliente_id,
-                quantidade_pacotes,
-                unidades_por_pacote,
-                quantidade_pacocas,
-                valor_total,
-                valor_desconto,
-                data_venda
-            `)
-            .order("data_venda", { ascending: false });
+        const data = await lerTabelaLocal("vendas");
 
-        if (error) throw error;
+        data.sort((a, b) =>
+            new Date(b.data_venda) - new Date(a.data_venda)
+        );
 
         vendas = data || [];
 
@@ -1265,6 +1291,7 @@
 
     function definirModoCadastro() {
         vendaEmEdicaoId = null;
+        $("cliente").disabled = false;
 
         $("formTitulo").textContent = "➕ Registrar venda";
         $("formDescricao").textContent =
@@ -1296,6 +1323,7 @@
         }
 
         vendaEmEdicaoId = venda.id;
+        $("cliente").disabled = false;
 
         const clienteId = String(venda.cliente_id);
         const cliente = clientesPorId.get(clienteId);
@@ -1394,7 +1422,39 @@
         };
     }
 
+    async function gravarVendaLocal(operacao, id, dados = null) {
+        if (!PacocaOfflineAuth.verificarOffline(usuarioLocal)) {
+            throw new Error("Autorizacao local invalida.");
+        }
+
+        const local = await PacocaOfflineDB.lerDadosLocais(
+            usuarioLocal,
+            ["vendas"]
+        );
+
+        if (!local.inicializado) {
+            throw new Error("Sincronizacao inicial necessaria.");
+        }
+
+        const resultado =
+            await PacocaOfflineDB.gravarOperacaoLocal({
+                userId: usuarioLocal,
+                tabela: "vendas",
+                operacao,
+                registroId: id,
+                dados,
+                dependencias: []
+            });
+
+        PacocaOfflineSync.sincronizar().catch(erro => {
+            console.warn("[Pacoca Vendas]", erro);
+        });
+
+        return resultado;
+    }
+
     async function registrarVenda(dadosVenda) {
+
         if (!temCustoAtivo) {
             mostrarMensagem(
                 "Antes de registrar uma venda, cadastre um custo de produção ativo.",
@@ -1407,13 +1467,17 @@
         botaoSalvar.textContent = "Registrando...";
 
         try {
-            const { error } = await supabase
-                .from("vendas")
-                .insert(dadosVenda);
+            await gravarVendaLocal(
+                "INSERT",
+                PacocaOfflineDB.gerarUUID(),
+                {
+                    ...dadosVenda,
+                    custo_producao_id: custoAtivo?.id,
+                    data_venda: new Date().toISOString()
+                }
+            );
 
-            if (error) throw error;
-
-            mostrarMensagem("Venda registrada com sucesso!", "success");
+            mostrarMensagem("Venda registrada localmente! Sincronização automática.", "success");
 
             definirModoCadastro();
             await carregarVendas();
@@ -1436,6 +1500,7 @@
     }
 
     async function salvarEdicaoVenda(dadosVenda) {
+
         const id = vendaEmEdicaoId;
 
         if (id === null) return;
@@ -1444,12 +1509,9 @@
         botaoSalvar.textContent = "Salvando alterações...";
 
         try {
-            const { data: pagamentosVinculados, error: erroPagamentos } = await supabase
-                .from("pagamentos")
-                .select("valor_pago")
-                .eq("venda_id", id);
-
-            if (erroPagamentos) throw erroPagamentos;
+            const pagamentosVinculados =
+                (await lerTabelaLocal("pagamentos"))
+                    .filter(item => item.venda_id === id);
 
             const totalRecebido = (pagamentosVinculados || []).reduce(
                 (total, pagamento) => total + Number(pagamento.valor_pago || 0),
@@ -1478,29 +1540,17 @@
                 );
             }
 
-            const { data, error } = await supabase
-                .from("vendas")
-                .update({
-                    cliente_id: dadosVenda.cliente_id,
-                    quantidade_pacotes: dadosVenda.quantidade_pacotes,
-                    valor_total: dadosVenda.valor_total,
-                    valor_desconto: dadosVenda.valor_desconto
-                })
-                .eq("id", id)
-                .select("id")
-                .single();
-
-            if (error) throw error;
-
-            if (!data) {
-                throw new Error("O sistema não confirmou a atualização da venda.");
-            }
+            await gravarVendaLocal(
+                "UPDATE",
+                id,
+                dadosVenda
+            );
 
             definirModoCadastro();
 
             await carregarVendas();
 
-            mostrarMensagem("Venda atualizada com sucesso!", "success");
+            mostrarMensagem("Venda atualizada localmente! Sincronização automática.", "success");
 
         } catch (erro) {
             console.error("Erro ao atualizar venda:", erro);
@@ -1551,6 +1601,7 @@
 
     // Executa a exclusão somente após a confirmação.
     async function excluirVendaConfirmada() {
+
         const id = vendaSelecionadaParaExcluir;
 
         if (!id) return;
@@ -1562,13 +1613,9 @@
 
         try {
             // Verifica novamente se existem pagamentos vinculados.
-            const { data: pagamentos, error: erroPagamentos } = await supabase
-                .from("pagamentos")
-                .select("id")
-                .eq("venda_id", id)
-                .limit(1);
-
-            if (erroPagamentos) throw erroPagamentos;
+            const pagamentos =
+                (await lerTabelaLocal("pagamentos"))
+                    .filter(item => item.venda_id === id);
 
             if (pagamentos && pagamentos.length > 0) {
                 fecharModalExclusaoVenda();
@@ -1583,12 +1630,7 @@
 
             botaoConfirmar.textContent = "Excluindo...";
 
-            const { error } = await supabase
-                .from("vendas")
-                .delete()
-                .eq("id", id);
-
-            if (error) throw error;
+            await gravarVendaLocal("DELETE", id);
 
             fecharModalExclusaoVenda();
 
@@ -1598,7 +1640,7 @@
 
             await carregarVendas();
 
-            mostrarMensagem("Venda excluída com sucesso!", "success");
+            mostrarMensagem("Venda excluída localmente! Sincronização automática.", "success");
 
         } catch (erro) {
             console.error("Erro ao excluir venda:", erro);
@@ -1686,23 +1728,46 @@
     });
 
     async function iniciarPagina() {
-        const { data, error } = await supabase.auth.getSession();
+        try {
+            const acesso =
+                await PacocaOfflineAuth.resolverAcesso(supabase);
 
-        if (error || !data.session) {
+            usuarioLocal = acesso.userId;
+
+        } catch (erro) {
             window.location.replace("./login.html");
             return;
         }
 
-        supabase.auth.onAuthStateChange(event => {
-            if (event === "SIGNED_OUT") {
-                window.location.replace("./login.html");
+        window.addEventListener("pacoca-sync-status", async evento => {
+            if (evento.detail.status !== "synced") return;
+
+            try {
+                if (!leituraInicialConcluida) {
+                    await carregarConfiguracaoCusto();
+                    await carregarClientes();
+                }
+
+                await carregarVendas();
+                leituraInicialConcluida = true;
+
+            } catch (erro) {
+                console.error("[Pacoca Vendas]", erro);
             }
         });
 
+        await PacocaOfflineSync.iniciar(
+            supabase,
+            usuarioLocal
+        );
         try {
             await carregarConfiguracaoCusto();
             await carregarClientes();
             await carregarVendas();
+
+            leituraInicialConcluida = true;
+
+            console.log("[Pacoca Vendas] Leitura local inicializada.");
 
             atualizarResumo();
 
